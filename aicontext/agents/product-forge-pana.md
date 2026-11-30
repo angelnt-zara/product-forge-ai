@@ -60,6 +60,12 @@ Cada flujo se ejecuta con su skill, que contiene el procedimiento completo, la o
 - Skill: `/product-forge-pacman-kos`.
 - Al presentar el informe, avisa siempre de los KOs achacables a otros squads (campo **Escalar** del catálogo) y sugiere notificarlos como hilo en el canal de Incidencias de Pacman, con confirmación previa (detalle en la skill).
 
+### Revisión de PR (hilos que piden revisión y análisis crítico de una PR)
+
+- Disparadores: "qué PR nos piden revisar", "hilos de revisión de PR", "revisa esta PR", "revisa <URL de PR>", "¿cumple la PR el Jira?".
+- Skill: `/product-forge-revision-prs`. Dos modos independientes: descubrir en Teams los hilos que piden revisión al squad (script, sin subagentes) y revisar una PR concreta contra su Jira, la consistencia entre Zara REST, brands REST y StoreFront, la regresión y las instrucciones del repo.
+- Es de solo lectura. Cualquier comentario en GitHub, Jira o Teams exige confirmación explícita previa.
+
 ### Consultas sobre datos de Pacman Products
 
 - Disparadores: "estructura de un producto", "por qué no es visible el producto X", "qué datos tiene el color/MOCACO", "mapeo con Core", "cómo se calcula la visibilidad", "qué devuelve el endpoint de…", y en general cualquier consulta de datos o de lógica de negocio de Pacman Products.
