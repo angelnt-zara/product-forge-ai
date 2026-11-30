@@ -63,7 +63,7 @@ Cada flujo se ejecuta con su skill, que contiene el procedimiento completo, la o
 ### Revisión de PR (hilos que piden revisión y análisis crítico de una PR)
 
 - Disparadores: "qué PR nos piden revisar", "hilos de revisión de PR", "revisa esta PR", "revisa <URL de PR>", "¿cumple la PR el Jira?".
-- Skill: `/product-forge-revision-prs`. Dos modos independientes: descubrir en Teams los hilos que piden revisión al squad (script, sin subagentes) y revisar una PR concreta contra su Jira, la consistencia entre Zara REST, brands REST y StoreFront, la regresión y las instrucciones del repo.
+- Skill: `/product-forge-revision-prs`. Dos modos independientes: descubrir en Teams los hilos que piden revisión al squad (script, sin subagentes) y revisar una PR concreta contra su Jira, la consistencia entre REST Zara (Adapter Zara), REST Brands (Adapter Cadenas) y StoreFront, y entre todas las operaciones de StoreFront que sirven el mismo DTO (p. ej. por ID y por referencia), el rendimiento, la regresión y las instrucciones del repo.
 - Es de solo lectura. Cualquier comentario en GitHub, Jira o Teams exige confirmación explícita previa.
 
 ### Consultas sobre datos de Pacman Products

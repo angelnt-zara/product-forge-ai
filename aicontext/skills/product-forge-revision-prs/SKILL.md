@@ -10,7 +10,7 @@ description: Flujo de revisión de PR para el squad Products Forge.
 Flujo con dos modos que ejecuta el agente principal `product-forge-pana`. Son independientes y se pueden encadenar:
 
 1. **Descubrir** los hilos de Teams que piden al squad la revisión de una PR (modo A).
-2. **Revisar** una PR concreta: alcance del Jira, consistencia entre las tres APIs del servicio y regresión, además del cumplimiento de `AGENTS.md` y `copilot-instructions` del repo (modo B).
+2. **Revisar** una PR concreta: alcance del Jira, consistencia entre las tres APIs del servicio (Adapter Zara, Adapter Cadenas y StoreFront), alineamiento entre las operaciones de StoreFront que sirven el mismo DTO, rendimiento y regresión, además del cumplimiento de `AGENTS.md` y `copilot-instructions` del repo (modo B).
 
 Es de **solo lectura**. No aprueba, no pide cambios ni comenta en GitHub, Jira o Teams salvo petición expresa y con confirmación (ver «Publicación»).
 
@@ -32,12 +32,13 @@ python3 .opencode/skills/product-forge-revision-prs/scripts/hilos_pr.py <desde_i
 
 Ejecútalo desde la raíz del workspace (como el resto de scripts de Teams) y con `az login` y `gh auth` activos. Si el usuario no da rango, usa **45 días** hacia atrás y dilo. Tarda ~20 s.
 
-Un hilo entra en la lista si cumple las cuatro condiciones:
+Un hilo entra en la lista si cumple las cinco condiciones:
 
 1. **Mención:** menciona a ProductForge, SQUAD Product Forge o PACMAN Contributors, en el raíz o en un mensaje del propio autor del hilo. «PACMAN Contributors» cuenta aunque no pida la revisión de forma explícita.
 2. **PR abierta:** enlaza al menos una PR de GitHub en estado `OPEN`.
 3. **Autor externo:** el autor del hilo no es del squad. La lista sale de `team.adoc` (sección ProductForge) más Elias Ferreiro Borreiros; nunca de la etiqueta de Teams.
 4. **PR aprobada:** si **todas** las PR abiertas del hilo están `APPROVED`, solo se incluye si **nadie del squad ha respondido** en el hilo (se evalúa sobre el hilo completo, no por PR). Los hilos descartados por esta regla salen aparte.
+5. **Repo propio:** solo se consideran las PR de repos de los que el squad es responsable: `mic-productstorefront`, `app-ecommhub`, `app-pacman` y `mic-pacmanproducts` (constante `REPOS_PROPIOS` del script). Las PR de otros repos (p. ej. `mic-gridstorefront`) no son responsabilidad del squad y se ignoran; no las revises ni las ofrezcas. Para listarlas igualmente, usa `--todos-los-repos`.
 
 Quedan fuera los hilos que piden revisión sin mencionar al squad (p. ej. un «CC: Grids»). Si el usuario los quiere ver, indícalo como «casi cumplen» con su motivo, sin incluirlos en la lista principal.
 
@@ -64,7 +65,7 @@ Con el MCP de Jira (skill `/product-forge-jira`): `jira_get_issue` **y** `jira_g
 
 ### 3. Revisar
 
-Aplica los criterios de [criterios.md](criterios.md): alcance funcional, consistencia entre las tres APIs, regresión y cumplimiento de las instrucciones del repo. Reglas generales:
+Aplica los criterios de [criterios.md](criterios.md): alcance funcional, consistencia entre las tres APIs (Adapter Zara, Adapter Cadenas y StoreFront) y entre todas las operaciones de StoreFront que sirven el mismo DTO (p. ej. `getProductById` y `getProductsByReference`), rendimiento (llamadas externas en bucles, incremento de llamadas sin caché y nuevas integraciones), regresión y cumplimiento de las instrucciones del repo. Reglas generales:
 
 - Basa cada hallazgo en el diff, el código del clon, los contratos, las pruebas o la configuración. Cita fichero o clase.
 - Si no se puede confirmar la intención del autor, formula **pregunta o riesgo potencial**, no defecto demostrado. Es lo que piden las `copilot-instructions` del repo.
@@ -78,11 +79,12 @@ Formato fijo, en castellano:
 
 1. **Resumen:** PR, autor, estado, Jira, qué aporta y veredicto (aprobable / aprobable con comentarios / cambios necesarios).
 2. **Alcance funcional:** claridad del Jira y tabla criterio de aceptación → resultado con su evidencia.
-3. **Consistencia entre las 3 APIs:** tabla Zara REST / Brands REST / StoreFront con casos de uso afectados y conclusión; estado de la configuración.
-4. **Regresión:** tests que faltan o conviene confirmar, ordenados por prioridad.
-5. **Cumplimiento de AGENTS.md y copilot-instructions:** lo que cumple y lo que no.
-6. **Riesgos y preguntas al autor**, con severidad 🔴 bloqueante, 🟡 a resolver, 🟢 menor.
-7. **Limitaciones** de la revisión.
+3. **Consistencia entre las 3 APIs y dentro de StoreFront:** tabla Adapter Zara (REST Zara) / Adapter Cadenas (REST Brands) / StoreFront con casos de uso afectados y conclusión; segunda tabla con todas las operaciones de StoreFront que sirven el mismo DTO (p. ej. `getProductById` y `getProductsByReference`), su camino de mapeo y si reciben el cambio; estado de la configuración.
+4. **Rendimiento:** llamadas a servicios externos en bucles, incremento del número de llamadas (especialmente sin caché) y nuevas integraciones, con el peor caso estimado.
+5. **Regresión:** tests que faltan o conviene confirmar, ordenados por prioridad.
+6. **Cumplimiento de AGENTS.md y copilot-instructions:** lo que cumple y lo que no.
+7. **Riesgos y preguntas al autor**, con severidad 🔴 bloqueante, 🟡 a resolver, 🟢 menor.
+8. **Limitaciones** de la revisión.
 
 Los enlaces van como URL completa visible. Conviértelas fechas y horas a `Europe/Madrid`.
 

@@ -12,9 +12,12 @@ negocio acordadas:
      más Elias Ferreiro Borreiros).
   4. Si TODAS las PR abiertas del hilo están aprobadas (reviewDecision=APPROVED),
      el hilo solo se incluye si nadie del squad ha respondido en él.
+  5. Solo cuentan las PR de repos de los que el squad es responsable
+     (REPOS_PROPIOS). Las de otros repos (p. ej. mic-gridstorefront) se ignoran,
+     salvo con --todos-los-repos.
 
 Uso:
-    python3 hilos_pr.py <desde_iso> [--salida DIR] [--json]
+    python3 hilos_pr.py <desde_iso> [--salida DIR] [--json] [--todos-los-repos]
 
 Solo lectura. Requiere `az login` (Teams) y `gh auth` (GitHub).
 """
@@ -39,6 +42,8 @@ CANALES = [
     ("PACMAN Contributors", "19:TFiV3Qv4kALmUMHeZJxzjdivoSYvaQ64PtQ0hPlG0tM1@thread.tacv2"),
 ]
 EXTRA_SQUAD = ["Elias Ferreiro Borreiros"]
+# Repos de los que el squad es responsable y en los que debe revisar PR.
+REPOS_PROPIOS = {"mic-productstorefront", "app-ecommhub", "app-pacman", "mic-pacmanproducts"}
 MENCION = re.compile(r"product\s*forge|pacman contributors", re.I)
 PR_URL = re.compile(r"https://github\.com/inditex/([\w.-]+)/pull/(\d+)")
 
@@ -101,6 +106,8 @@ def main():
             mencion = bool(h.get("menciones_squad")) or any(MENCION.search(t) for t in textos)
             todo = h["texto_raiz"] + " ".join(r["texto"] for r in h["respuestas"])
             prs = sorted(set(PR_URL.findall(todo)))
+            if not ARGS.todos_los_repos:
+                prs = [(r, n) for r, n in prs if r in REPOS_PROPIOS]
             if mencion and prs:
                 candidatos.append((nombre, h, prs))
 
@@ -158,5 +165,7 @@ if __name__ == "__main__":
     ap.add_argument("desde")
     ap.add_argument("--salida")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--todos-los-repos", action="store_true",
+                    help="no filtrar por REPOS_PROPIOS (incluye PR de repos de otros squads)")
     ARGS = ap.parse_args()
     main()
