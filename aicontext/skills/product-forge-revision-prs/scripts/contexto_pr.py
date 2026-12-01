@@ -63,6 +63,19 @@ def main():
         resumen.append(f"LIMITACIÓN: diff no disponible ({d.stderr[:200]})")
     base = pr["baseRefName"]
 
+    # El diff real manda: la descripción (a menudo generada por un bot) puede estar desfasada tras merges de develop.
+    dn = run(["gh", "pr", "diff", n, "-R", full, "--name-only"])
+    if dn.returncode == 0:
+        reales = dn.stdout.split()
+        resumen.append(f"Ficheros del diff real ({len(reales)}): " + ", ".join(reales))
+        citados = set(re.findall(r"`([\w./-]+\.\w+)`", pr["body"] or "")) | set(
+            re.findall(r"`code/[\u200b\w./-]+`", pr["body"] or ""))
+        citados = {c.strip("`").replace("\u200b", "") for c in citados}
+        ausentes = sorted(c for c in citados if "/" in c and not any(r.endswith(c) or c.endswith(r) for r in reales))
+        if ausentes:
+            resumen.append("AVISO: la descripción cita ficheros que NO están en el diff actual (descripción desfasada o cambio ya en la rama base): "
+                           + ", ".join(ausentes))
+
     resumen.append(f"PR {a.url}\n{pr['title']} · {pr['state']}{' (borrador)' if pr['isDraft'] else ''} · "
                    f"{pr['baseRefName']} <- {pr['headRefName']} · +{pr['additions']}/-{pr['deletions']} · "
                    f"{pr['changedFiles']} ficheros · reviewDecision={pr['reviewDecision']}")

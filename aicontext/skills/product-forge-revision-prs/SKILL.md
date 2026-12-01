@@ -10,9 +10,9 @@ description: Flujo de revisión de PR para el squad Products Forge.
 Flujo con dos modos que ejecuta el agente principal `product-forge-pana`. Son independientes y se pueden encadenar:
 
 1. **Descubrir** los hilos de Teams que piden al squad la revisión de una PR (modo A).
-2. **Revisar** una PR concreta: alcance del Jira, consistencia entre las tres APIs del servicio (Adapter Zara, Adapter Cadenas y StoreFront), alineamiento entre las operaciones de StoreFront que sirven el mismo DTO, rendimiento y regresión, además del cumplimiento de `AGENTS.md` y `copilot-instructions` del repo (modo B).
+2. **Revisar** una PR concreta contra los bloques de foco de [criterios.md](criterios.md) (modo B).
 
-Es de **solo lectura**. No aprueba, no pide cambios ni comenta en GitHub, Jira o Teams salvo petición expresa y con confirmación (ver «Publicación»).
+Es de **solo lectura** hasta que el usuario pide publicar. Publicar (reviews en GitHub, resumen en Teams, comentarios en Jira) requiere siempre confirmación previa, y aprobar una PR requiere además autorización expresa (ver «Publicación»).
 
 Skills de apoyo: `/product-forge-teams` (lectura de canales), `/product-forge-github` (`gh`, miembros del squad) y `/product-forge-jira` (MCP de Jira). No dupliques su contenido aquí.
 
@@ -30,7 +30,7 @@ Un único comando, sin subagentes ni extractores a mano. Lee SOLO tres canales (
 python3 .opencode/skills/product-forge-revision-prs/scripts/hilos_pr.py <desde_iso> [--salida DIR] [--json]
 ```
 
-Ejecútalo desde la raíz del workspace (como el resto de scripts de Teams) y con `az login` y `gh auth` activos. Si el usuario no da rango, usa **45 días** hacia atrás y dilo. Tarda ~20 s.
+Ejecútalo desde el directorio de trabajo del agente, el que contiene `.opencode/` (p. ej. `runtimes/products`; no desde la raíz de `app-pacman`, donde `python3 -m teams` no encuentra el paquete) y con `PYTHONPATH="$PWD/.opencode/skills/_shared/scripts"` si invocas el CLI `teams` directamente, y con `az login` y `gh auth` activos. Si el usuario no da rango, usa **45 días** hacia atrás y dilo. Tarda ~20 s.
 
 Un hilo entra en la lista si cumple las cinco condiciones:
 
@@ -65,7 +65,7 @@ Con el MCP de Jira (skill `/product-forge-jira`): `jira_get_issue` **y** `jira_g
 
 ### 3. Revisar
 
-Aplica los criterios de [criterios.md](criterios.md): alcance funcional, consistencia entre las tres APIs (Adapter Zara, Adapter Cadenas y StoreFront) y entre todas las operaciones de StoreFront que sirven el mismo DTO (p. ej. `getProductById` y `getProductsByReference`), rendimiento (llamadas externas en bucles, incremento de llamadas sin caché y nuevas integraciones), regresión y cumplimiento de las instrucciones del repo. Reglas generales:
+Aplica todos los bloques de [criterios.md](criterios.md), con la profundidad que indica según el riesgo de la PR. Reglas generales:
 
 - Basa cada hallazgo en el diff, el código del clon, los contratos, las pruebas o la configuración. Cita fichero o clase.
 - Si no se puede confirmar la intención del autor, formula **pregunta o riesgo potencial**, no defecto demostrado. Es lo que piden las `copilot-instructions` del repo.
@@ -75,24 +75,30 @@ Aplica los criterios de [criterios.md](criterios.md): alcance funcional, consist
 
 ### 4. Informe
 
-Formato fijo, en castellano:
+**Breve por defecto** y organizado por los bloques de [criterios.md](criterios.md). Máximo ~15 líneas en la respuesta inicial; el detalle (tablas, trazas de mapeo) solo si el usuario lo pide. Un hallazgo por viñeta, con fichero o clase.
 
-1. **Resumen:** PR, autor, estado, Jira, qué aporta y veredicto (aprobable / aprobable con comentarios / cambios necesarios).
-2. **Alcance funcional:** claridad del Jira y tabla criterio de aceptación → resultado con su evidencia.
-3. **Consistencia entre las 3 APIs y dentro de StoreFront:** tabla Adapter Zara (REST Zara) / Adapter Cadenas (REST Brands) / StoreFront con casos de uso afectados y conclusión; segunda tabla con todas las operaciones de StoreFront que sirven el mismo DTO (p. ej. `getProductById` y `getProductsByReference`), su camino de mapeo y si reciben el cambio; estado de la configuración.
-4. **Rendimiento:** llamadas a servicios externos en bucles, incremento del número de llamadas (especialmente sin caché) y nuevas integraciones, con el peor caso estimado.
-5. **Regresión:** tests que faltan o conviene confirmar, ordenados por prioridad.
-6. **Cumplimiento de AGENTS.md y copilot-instructions:** lo que cumple y lo que no.
-7. **Riesgos y preguntas al autor**, con severidad 🔴 bloqueante, 🟡 a resolver, 🟢 menor.
-8. **Limitaciones** de la revisión.
+1. **Cabecera:** PR, autor, estado, Jira y veredicto (aprobable / aprobable con comentarios / cambios necesarios), en 2-3 líneas.
+2. **Una línea por bloque**, en el orden de `criterios.md`, con su estado (✅ sin hallazgos / 🟡 / 🔴 / ❓) y, solo si los hay, sus hallazgos.
+3. **Preguntas al autor** (las que cambian el veredicto), con severidad 🔴 / 🟡 / 🟢 según `criterios.md`.
+4. **Limitaciones** (lo no verificado: build, tests, ConfigNow, Jira sin acceso).
 
-Los enlaces van como URL completa visible. Conviértelas fechas y horas a `Europe/Madrid`.
+Un hallazgo es 🟡 o 🔴 solo si has comprobado que afecta al comportamiento; si no, es pregunta o 🟢. Enlaces como URL completa visible; fechas y horas en `Europe/Madrid`.
 
 ## Publicación
 
-Por defecto el informe solo se muestra al usuario. Si pide publicar un comentario en la PR, un comentario en Jira o una respuesta en el hilo de Teams: redacta el texto, muestra el borrador exacto y el destino, y pide confirmación con `question` justo antes de enviar (regla de `external-comment-confirmation`). Cada destino y cada versión requieren su propia confirmación. En Teams, sigue las reglas de `/product-forge-teams` (aviso de IA en cursiva al principio y `publish.py`). En GitHub y Jira, el comentario debe indicar que lo ha generado un agente.
+Por defecto el informe solo se muestra al usuario. Publicar es opcional, pide siempre confirmación y tiene **dos destinos con distinto nivel de detalle**:
 
-No apruebes, rechaces ni solicites cambios en la PR mediante la API de reviews: solo comentarios, y solo con confirmación.
+- **GitHub (detalle):** los comentarios concretos, en las líneas relevantes del diff, como **una única review** con `scripts/publicar_review.py` (JSON con `event`, `body` y `comments[{path,line,body}]`; usa `--dry-run` para comprobarlo). El `event` lo decide la severidad:
+  - hallazgos solo menores o no bloqueantes → `COMMENT` (no bloquea el merge);
+  - hallazgos 🔴 bloqueantes, o preocupantes a juicio del usuario → `REQUEST_CHANGES`;
+  - `APPROVE` solo si el usuario ha **autorizado expresamente la aprobación de esa PR** en esta conversación; se pasa entonces `--autorizado-aprobar`. Sin esa autorización, no aprobar nunca, aunque el veredicto sea «aprobable».
+  Si una observación no cae en una línea del diff, va en el `body` de la review. El `body` y los comentarios indican que los genera un agente de IA.
+- **Teams (resumen):** mensaje breve y de alto nivel en el hilo de la petición, con `/product-forge-teams` (`publish.py`, aviso de IA en cursiva al principio). Contenido:
+  - **Veredicto** y **una línea por cada bloque** de `criterios.md` (todos, también los que no tienen hallazgos, indicándolo en pocas palabras).
+  - **Detalle solo** en los puntos de un bloque que no se cumplen o conviene revisar; el resto, sin desarrollar. Si hay comentarios en la PR, remite a ellos.
+  - **Objetivo de la PR:** en **tu primer comentario del hilo**, abre con un resumen del objetivo de la PR (qué problema resuelve y para quién, en 1-2 frases) y, si el análisis del bloque «Alcance» encuentra huecos funcionales, señálalos. En los comentarios posteriores del mismo hilo no lo repitas. Comprueba en el hilo si ya hay un comentario tuyo anterior.
+
+Si el usuario no indica destino, propón por defecto ambos (GitHub con el detalle y Teams con el resumen) y pide confirmación por separado de cada uno, mostrando el borrador exacto y el destino (regla `external-comment-confirmation`). Cada destino y cada versión requieren su propia confirmación. Un comentario en Jira se publica solo si el usuario lo pide.
 
 ## Orquestación
 

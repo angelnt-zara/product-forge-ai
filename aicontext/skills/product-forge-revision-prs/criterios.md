@@ -1,6 +1,6 @@
 # Criterios de revisión de PR (modo B)
 
-Checklist que usa el agente al revisar. Los puntos 1 a 4 son los críticos acordados con el equipo (por este orden de prioridad: alcance, consistencia, rendimiento y regresión); el 5 comprueba el cumplimiento de las instrucciones del repo. La profundidad de cada punto se ajusta al riesgo de la PR (PR de documentación o de tests: bastan los puntos 1 y 5).
+Checklist que usa el agente al revisar. Está organizada en **bloques de foco**, que son también la estructura del informe y de los comentarios publicados: 1 Alcance, 2 Respeto del contrato, 3 Alineamiento entre APIs, 4 Rendimiento, 5 Regresión y 6 Instrucciones del repo. Los bloques 1 a 5 son los críticos acordados con el equipo; el 6 comprueba el cumplimiento de las instrucciones del repo. La profundidad de cada bloque se ajusta al riesgo de la PR (PR de documentación o de tests: bastan los bloques 1 y 6). Un bloque sin hallazgos se resume en una línea («sin hallazgos») y no se desarrolla.
 
 ## 1. Alcance funcional
 
@@ -15,12 +15,35 @@ Checklist que usa el agente al revisar. Los puntos 1 a 4 son los críticos acord
 - Servicios, APIs o marcas afectadas que el Jira no menciona.
 - Prioridad o tipo que no se corresponde con el riesgo real.
 
+**Huecos funcionales (sé crítico)**
+
+El Jira lo escribe el mismo equipo que lo implementa: no des por buena su definición ni la PR por cumplirla. Busca activamente lo que ni uno ni otra contemplan:
+- Casos límite y estados no cubiertos: dato ausente o vacío, valores fuera de rango, varios elementos, duplicados, error o retraso del upstream, concurrencia, datos antiguos o ya existentes (migración, retrocompatibilidad con lo que hoy hay en producción).
+- Tipos y variantes: producto, bundle, componente, perfumería, outfit y estilismo, marcas, mercados, idiomas; flujos que parecen distintos y comparten el cambio.
+- Consumidores: ¿qué hace el que usa el dato nuevo (o el que ya existía) ante los casos anteriores? ¿Qué debe interpretar si el campo falta?
+- Criterios que se cumplen «por construcción» pero cuyo comportamiento real no está demostrado, o que el propio Jira da por supuestos.
+- Efectos laterales: otros endpoints, eventos, cachés, informes o procesos que leen el mismo dato.
+- Si el Jira es ambiguo o contradice la PR, di cuál de los dos parece equivocado y por qué.
+
+Los huecos son preguntas o riesgos con el caso concreto, no listas genéricas. Si no encuentras ninguno, dilo y di qué has probado.
+
 **Cumplimiento**
 - Tabla criterio de aceptación → resultado (✅ / 🟡 / ❌ / ❓) → evidencia (clase, test o diff).
 - Un ✅ exige un test o un fragmento de código que lo demuestre. Sin evidencia, es ❓.
 - Comprueba también lo contrario: comportamiento nuevo en el código que ningún criterio ni test cubre.
 
-## 2. Consistencia entre las tres APIs (Product StoreFront)
+## 2. Respeto del contrato
+
+Aplica a **cualquier contrato API first** (OpenAPI, AsyncAPI, gRPC): `app-ecommhub`, `app-pacman` (`apis/rest/<servicio>/`, `apis/event/<servicio>/`, `apis/grpc/`) y repos similares. Se aplica cuando la PR añade, cambia o hace depender de un campo de un DTO, evento o respuesta de API (también los que se rellenan en un mapper).
+
+- Localiza el contrato: en `app-ecommhub`, `apis/schema-sets/<dominio>/schemas.yml` (p. ej. `apis/schema-sets/product/schemas.yml`); en `app-pacman`, `apis/rest|event|grpc/<servicio>/`; en otros repos, donde declare el `pom.xml` o el README la dependencia del contrato. Léelo con `gh api repos/inditex/<repo>/contents/<ruta> -H "Accept: application/vnd.github.raw"`. Comprueba que la versión del contrato que usa la PR (propiedad `*.version` del `pom.xml` u homólogo) es la que contiene el campo; si no puedes confirmar la versión, dilo.
+- **Obligatoriedad:** ¿el campo está en `required` del schema? ¿es `nullable`? ¿tiene `default`? Contrasta con lo que hace el código cuando el dato no existe (se omite, `null`, vacío, valor por defecto). Un campo opcional que el código omite es válido; un campo `required` que puede salir ausente es un incumplimiento.
+- **Valores y formato:** enumeraciones, patrones, `minItems`/`minimum`, unidades. Contrasta los valores que emite el mapper con los del schema.
+- **Campos anidados:** si el objeto anidado (`State`, `Pricing`...) tiene propios `required`, comprueba que se cumplen cuando se informa.
+- **Cambios en el contrato:** ¿es retrocompatible (campo opcional nuevo) o rompe consumidores (campo nuevo `required`, tipo o valor cambiado)? ¿Hay ejemplos actualizados?
+- Si el contrato no está accesible o la versión no se puede confirmar, formula la conclusión como pregunta o riesgo, no como defecto.
+
+## 3. Alineamiento entre APIs (Product StoreFront)
 
 Aplica a `mic-productstorefront` y a los repos que tengan el mismo patrón. Las tres entradas son `zara-rest` (itxrest), `brands-rest` (Cadenas) y `storefront-rest` (API unificada). Son en gran medida independientes: no asumas que la lógica o la configuración ya están compartidas.
 
@@ -53,7 +76,7 @@ El alineamiento se comprueba en dos ejes, y ambos deben quedar explícitos en el
 - Si la PR no añade configuración pero **reutiliza** una clave, verifica igualmente su ámbito (tienda, cadena) y dónde está definida.
 - Si no puedes ver los valores efectivos de ConfigNow, dilo y plantéalo como pregunta.
 
-## 3. Rendimiento
+## 4. Rendimiento
 
 Aplica a las PR que afectan a StoreFront (`storefront-rest` y los casos de uso, servicios y repositorios que usa) y a los Adapters. Es el tercer criterio prioritario: un cambio correcto que multiplica las llamadas a un servicio externo puede degradar la PDP o las parrillas aunque pase todos los tests.
 
@@ -74,7 +97,7 @@ Aplica a las PR que afectan a StoreFront (`storefront-rest` y los casos de uso, 
 
 Basa el hallazgo en el código y el flujo reales, no en suposiciones. Si no puedes medir el efecto (no ejecutas build ni tests), formula el peor caso como riesgo y pide al autor la comparativa de llamadas, latencia o tamaño de respuesta.
 
-## 4. Regresión
+## 5. Regresión
 
 Marca un cambio como **sensible** cuando toca una ruta caliente (PDP, parrillas), un servicio compartido por varias APIs, la fuente de datos de una respuesta, un contrato, una caché o configuración que activa comportamiento.
 
@@ -89,7 +112,7 @@ Para cada cambio sensible, revisa si existe y si es necesario:
 
 Propón tests concretos, con el escenario y la API en que faltan, ordenados por prioridad. No los escribas salvo petición.
 
-## 5. Instrucciones del repo (`AGENTS.md`, `copilot-instructions`)
+## 6. Instrucciones del repo (`AGENTS.md`, `copilot-instructions`)
 
 - Lee las instrucciones completas y los documentos que enlazan. Aplica sus reglas de revisión tal cual (p. ej. «priorizar arquitectura sobre estilo», «formular como pregunta si no se confirma la intención»).
 - Arquitectura: la lógica de negocio en el dominio, los controladores solo traducen y delegan, los sistemas externos detrás de puertos y adaptadores, y las restricciones de solo lectura o de capas que declare el repo.
