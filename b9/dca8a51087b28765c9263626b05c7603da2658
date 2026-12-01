@@ -1,0 +1,21 @@
+aicontext/skills/product-forge-incidencias/SKILL.md
+  s_2a4e00cd7da5ba::t_b192a3a1d79c76 144,200,203-205,207,218,227,233-243,245,261-265
+aicontext/skills/product-forge-incidencias/clasificacion.md
+  s_2a4e00cd7da5ba::t_09d4a41a5cc17a 82-86,99,145,149,186,196,217-218,223-224,227-247,292,294
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b9dca8a51087b28765c9263626b05c7603da2658",
+  "prompts": {},
+  "sessions": {
+    "s_2a4e00cd7da5ba": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_df0a40183ffepo7SMjgPkp5Hn2",
+        "model": "inditex/KAIA/deepseek-v4.1-flash_high"
+      },
+      "human_author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}
