@@ -100,6 +100,8 @@ Por defecto el informe solo se muestra al usuario. Publicar es opcional, pide si
 
 Si el usuario no indica destino, propón por defecto ambos (GitHub con el detalle y Teams con el resumen) y pide confirmación por separado de cada uno, mostrando el borrador exacto y el destino (regla `external-comment-confirmation`). Cada destino y cada versión requieren su propia confirmación. Un comentario en Jira se publica solo si el usuario lo pide.
 
+**Enlaces tras publicar:** una vez publicada la review, en cualquier destino, muestra siempre al usuario, como URL completa en su propia línea, el enlace al **hilo de Teams** (`webUrl` del mensaje raíz), a la **PR de GitHub** (y al comentario o review publicados, si los hay) y al **Jira** (`https://jira.inditex.com/jira/browse/<CLAVE>`). Si alguno no existe (p. ej. PR sin hilo o sin clave de Jira), indícalo.
+
 ## Orquestación
 
 No se usan subagentes: el modo A es un script y el modo B necesita juicio sobre el código y el Jira, que es tarea del agente principal. Si el usuario pide revisar varias PR, hazlo en serie: cada una requiere su propio clon y su propia lectura, y mezclar contextos degrada la revisión. Lanza en paralelo, en el mismo bloque de llamadas, solo el `contexto_pr.py` de cada PR y la lectura de Jira.
