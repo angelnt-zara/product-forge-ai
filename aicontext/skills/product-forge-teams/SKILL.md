@@ -13,7 +13,7 @@ Si falla la autenticación de Teams/Graph (`az login`, token expirado, permisos)
 
 Aplican SIEMPRE, en cualquier flujo que use esta skill y sea cual sea el destino:
 
-- **Aviso de IA:** TODO mensaje que se publique en Teams (respuesta en canal, hilo nuevo, chat privado o cualquier otro destino) empieza por la línea `🤖 Mensaje generado con IA` **en cursiva** (Markdown: `*🤖 Mensaje generado con IA*`), para advertir al lector de que lo ha generado un agente. Va siempre **al principio**, antes de cualquier título o contenido, separada del resto por una línea en blanco. Forma parte del texto exacto que se muestra al usuario y que este confirma; no la omitas ni la modifiques. `publish.py` la exige y aborta si falta.
+- **Aviso de IA:** TODO mensaje que se publique en Teams (respuesta en canal, hilo nuevo, chat privado o cualquier otro destino) termina con la línea `🤖 Mensaje generado con IA`, **con el texto en cursiva y no el emoji** (Markdown: `🤖 *Mensaje generado con IA*`), para advertir al lector de que lo ha generado un agente. Va siempre **al final**, como línea propia separada del resto por una línea en blanco. Forma parte del texto exacto que se muestra al usuario y que este confirma; no la omitas ni la modifiques. `publish.py` la exige y aborta si falta o no es la última línea.
 - **Título en hilos nuevos:** si el mensaje **abre un hilo nuevo** (no es una respuesta), debe incluir siempre un título que resuma la petición o el problema en un **máximo de 10-15 palabras**. Va en el `subject` del mensaje raíz (`publish.py root --subject`), no como primera línea en negrita. Las respuestas a hilos existentes no necesitan título adicional.
 
 ## Lectura
@@ -61,7 +61,7 @@ Cada llamada se hace **a un solo canal**. Los canales se leen en paralelo, cada 
 
 Modifica estado y **no se puede editar ni borrar lo enviado**. Solo se publica con el **texto exacto**, el **destino** y la **confirmación explícita** del usuario (cada versión nueva requiere una confirmación nueva). Envía exactamente el texto confirmado.
 
-**Publica siempre con `scripts/publish.py`, no con el CLI directo.** Motivo: el conversor Markdown→HTML del paquete compartido (`teams.util.text.markdown_to_html`, que es lo que usan `teams channel reply` y `teams chat send`) **no soporta cursiva ni código inline**: `*texto*` y `` `texto` `` salen con los asteriscos y los backticks a la vista. Consecuencia real observada el 05/11/2026 en «Incidencias 🐞»: el aviso de IA se publicó como `*🤖 Mensaje generado con IA*` literal y los identificadores (`COMING_SOON_CHANGED`, `MilestoneNotFoundException`) con las comillas invertidas visibles. Además, el CLI **no tiene comando para publicar un mensaje raíz** de canal (solo `channel reply`), así que un hilo nuevo obliga a escribir código a mano.
+**Publica siempre con `scripts/publish.py`, no con el CLI directo.** Motivo: el conversor Markdown→HTML del paquete compartido (`teams.util.text.markdown_to_html`, que es lo que usan `teams channel reply` y `teams chat send`) **no soporta cursiva ni código inline**: `*texto*` y `` `texto` `` salen con los asteriscos y los backticks a la vista. Consecuencia real observada el 05/11/2026 en «Incidencias 🐞»: el aviso de IA se publicó como `🤖 *Mensaje generado con IA*` literal y los identificadores (`COMING_SOON_CHANGED`, `MilestoneNotFoundException`) con las comillas invertidas visibles. Además, el CLI **no tiene comando para publicar un mensaje raíz** de canal (solo `channel reply`), así que un hilo nuevo obliga a escribir código a mano.
 
 ```bash
 # Hilo nuevo (mensaje raíz, con asunto)
@@ -81,7 +81,7 @@ python3 .opencode/skills/product-forge-teams/scripts/publish.py chat \
 
 - **Escribe siempre el mensaje en un fichero** (`--message-file`) y pásalo al script: evita problemas de escapado en la shell con asteriscos, backticks y comillas. Muestra al usuario **ese mismo fichero** como borrador.
 - **`--dry-run` antes de publicar**: imprime el HTML resultante sin enviar nada. Úsalo para comprobar que la cursiva y el código salen como etiquetas y no como texto.
-- El script **valida** el mensaje: exige que el aviso de IA abra el texto y aborta si la conversión deja backticks o `**` a la vista.
+- El script **valida** el mensaje: exige que el aviso de IA sea la última línea del texto y aborta si la conversión deja backticks o `**` a la vista.
 - El script **escapa** `&`, `<` y `>` antes de generar etiquetas, así que el texto puede llevarlos sin romper el HTML.
 - `--html` envía el texto tal cual (ya convertido). Resérvalo para casos en que el HTML esté escrito a mano y validado.
 
@@ -119,7 +119,7 @@ python3 .opencode/skills/product-forge-teams/scripts/publish.py chat \
 ### Formato del mensaje
 
 - **Sintaxis admitida por `publish.py`:** `**negrita**`, `*cursiva*`, `` `código` ``, viñetas `- item`, listas numeradas `N. item` (el primer número fija el inicio con `<ol start="N">`), enlaces `[texto](url)`, URLs sueltas y párrafos separados por línea en blanco. Es lo único que se convierte; no uses tablas, encabezados `#` ni bloques de código con triple backtick.
-- **Aviso de IA:** la primera línea, `*🤖 Mensaje generado con IA*`, es obligatoria y el script aborta si no está o no abre el mensaje.
+- **Aviso de IA:** `🤖 *Mensaje generado con IA*` es obligatorio como última línea del mensaje; el script aborta si falta o no está al final.
 - **El conversor del CLI no sirve para esto:** `teams channel reply` y `teams chat send` usan `markdown_to_html` del paquete compartido, que **no** interpreta `*cursiva*` ni `` `código` `` (los deja literales). No publiques con esos comandos: usa `publish.py`.
 - **Líneas consecutivas sin viñeta** se unen en un mismo párrafo, separadas por un espacio. Para forzar un salto, deja una línea en blanco.
 - **Corchetes prohibidos en el texto del enlace:** `[` y `]` dentro de `[texto](url)` rompen el Markdown y el enlace sale como URL cruda. Reemplaza `[PACMAN-NNN] título` por `PACMAN-NNN: título`, elimina cualquier otro `[` o `]` (y `(` `)` sin balancear) y no uses títulos truncados con `…`.

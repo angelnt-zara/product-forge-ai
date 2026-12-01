@@ -221,7 +221,7 @@ Un mismo asunto llega a menudo **por dos vías**: el hilo de Teams y el ticket I
 
 ## Mensaje de publicación (borrador y envío)
 
-- **Título**: primera línea tras el aviso de IA obligatorio (skill `/product-forge-teams`): `**Temas pendientes entre dd/mm/aaaa y dd/mm/aaaa**` (inicio y fin del informe), seguida de línea en blanco. Es la única línea que no es un elemento numerado ni cabecera de bloque.
+- **Título**: primera línea del mensaje (el aviso de IA obligatorio va al final, skill `/product-forge-teams`): `**Temas pendientes entre dd/mm/aaaa y dd/mm/aaaa**` (inicio y fin del informe), seguida de línea en blanco. Es la única línea que no es un elemento numerado ni cabecera de bloque.
 - Mensaje **conciso**, **un tema por línea en una lista numerada** (`1. `, `2. `…), con las particularidades de formato de `/product-forge-teams`. Sin línea de «Urgente» ni texto adicional.
 - **Numeración continua en todo el mensaje:** los elementos se numeran `1.`, `2.`… sin reiniciar entre bloques (el primer número de cada bloque fija el inicio de su lista), para poder referirse a cada tema por su número. Las líneas de ejemplo de este documento usan `- ` solo por brevedad: en el mensaje real llevan número.
 - **Cinco bloques**, en este orden, cada uno ordenado según «Orden» y omitido si está vacío: 1º «Hilos abiertos por personas externas» (🫥/🏃‍♂️‍➡️/📅 de Teams); 2º «Incidencias ITSMECOM»; 3º «Consultas ITSMECOM»; 4º «Hilos internos» (hilos del equipo con PR abierta); 5º «Hilos externos resueltos» (✅ iniciados por personas externas). Los bloques 1 a 4 llevan solo pendientes; los ✅ van solo en el 5º. En el bloque 4 no se usa 📅: su desarrollo es la propia PR.

@@ -17,7 +17,7 @@ Reglas:
   - `REQUEST_CHANGES`: hallazgos bloqueantes o preocupantes (🔴, o 🟡 que el usuario considera preocupante).
   - `APPROVE`: solo con `--autorizado-aprobar`, que el agente pasa únicamente si el usuario ha
     autorizado de forma explícita la aprobación de esa PR.
-  - El `body` y cada comentario deben indicar que los genera un agente (se exige «IA» o «agente»).
+  - El `body` debe indicar que lo genera un agente (se exige «IA» o «agente»); por convención va como última línea, en cursiva.
   - Los comentarios van sobre líneas del diff (lado nuevo, RIGHT). Si una línea no está en el diff,
     GitHub rechaza la review: pásalo al `body` en vez de a `comments`.
   - `--dry-run` imprime la petición sin enviarla.

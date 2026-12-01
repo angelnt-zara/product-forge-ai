@@ -92,8 +92,8 @@ Por defecto el informe solo se muestra al usuario. Publicar es opcional, pide si
   - hallazgos solo menores o no bloqueantes → `COMMENT` (no bloquea el merge);
   - hallazgos 🔴 bloqueantes, o preocupantes a juicio del usuario → `REQUEST_CHANGES`;
   - `APPROVE` solo si el usuario ha **autorizado expresamente la aprobación de esa PR** en esta conversación; se pasa entonces `--autorizado-aprobar`. Sin esa autorización, no aprobar nunca, aunque el veredicto sea «aprobable».
-  Si una observación no cae en una línea del diff, va en el `body` de la review. El `body` y los comentarios indican que los genera un agente de IA.
-- **Teams (resumen):** mensaje breve y de alto nivel en el hilo de la petición, con `/product-forge-teams` (`publish.py`, aviso de IA en cursiva al principio). Contenido:
+  Si una observación no cae en una línea del diff, va en el `body` de la review. El `body` y cada comentario indican que los genera un agente de IA, con una línea final en cursiva (`🤖 *Comentario generado por un agente de IA*`), no al principio.
+- **Teams (resumen):** mensaje breve y de alto nivel en el hilo de la petición, con `/product-forge-teams` (`publish.py`, aviso de IA como última línea, según esa skill). Contenido:
   - **Veredicto** y **una línea por cada bloque** de `criterios.md` (todos, también los que no tienen hallazgos, indicándolo en pocas palabras).
   - **Detalle solo** en los puntos de un bloque que no se cumplen o conviene revisar; el resto, sin desarrollar. Si hay comentarios en la PR, remite a ellos.
   - **Objetivo de la PR:** en **tu primer comentario del hilo**, abre con un resumen del objetivo de la PR (qué problema resuelve y para quién, en 1-2 frases) y, si el análisis del bloque «Alcance» encuentra huecos funcionales, señálalos. En los comentarios posteriores del mismo hilo no lo repitas. Comprueba en el hilo si ya hay un comentario tuyo anterior.

@@ -202,15 +202,19 @@ def _cliente_graph(app):
 
 
 def _validar_entrada(texto: str) -> None:
-    """Comprueba que el aviso de IA abre el mensaje."""
-    if AVISO_IA not in texto:
+    """Comprueba que el aviso de IA es la última línea del mensaje.
+
+    La cursiva va sobre el texto y no sobre el emoji: `🤖 *Mensaje generado con IA*`.
+    Se ignoran los asteriscos al comparar.
+    """
+    lineas = [l.replace("*", "").strip() for l in texto.split("\n") if l.strip()]
+    if AVISO_IA not in "\n".join(lineas):
         sys.exit(
-            "ERROR: falta el aviso de IA. Todo mensaje debe empezar por "
-            f"'{AVISO_IA}' (en cursiva)."
+            "ERROR: falta el aviso de IA. Todo mensaje debe terminar con "
+            f"'🤖 *{AVISO_IA[2:]}*' (cursiva solo en el texto)."
         )
-    primera = next((l for l in texto.split("\n") if l.strip()), "")
-    if AVISO_IA not in primera:
-        sys.exit("ERROR: el aviso de IA debe ser la primera línea del mensaje.")
+    if AVISO_IA not in lineas[-1]:
+        sys.exit("ERROR: el aviso de IA debe ser la última línea del mensaje.")
 
 
 def _validar_salida(html: str) -> None:
