@@ -79,6 +79,11 @@ Si el **último** mensaje del hilo es de un miembro de ProductForge y contiene u
 - El resumen de estado recoge qué se hizo y, si procede, que queda pendiente de verlo en la próxima prueba.
 - No se aplica si el último mensaje del squad **deja trabajo nuestro abierto** («estamos revisándolo», «lo miro», «lo abordaremos cuando tengamos capacidad»): entonces sigue pendiente.
 - **Pregunta del squad que no bloquea nuestro trabajo ⇒ ✅ por nuestro lado.** Si el último mensaje del squad **ya responde a lo que se consultó** (da el dato, la alternativa o el diagnóstico) y solo añade una pregunta al solicitante para valorar un desarrollo opcional o futuro («¿lo necesitáis también para bundles?», «si preferís que lo devuelva nosotros, habría que desarrollarlo»), la pelota está en el solicitante: el hilo es ✅ y el resumen lo dice («respondido; pendiente de que X confirme si necesita…»). Caso real (10/11/2026): «Consulta sobre disponibilidad del campo addToCartDisabled en Producto», donde David explicó que storefront no lo expone y que se deriva del `type`, y preguntó si se necesita en bundles; se publicó como 🟡 🏃‍♂️‍➡️ por error.
+- **Respuesta del squad que contesta la consulta ⇒ ✅, sin pasar por dudas.** Esto **ya está decidido y no se pregunta**. Aplica a cualquier hilo que sea una **consulta** (no un bug) en el que la última respuesta de un miembro del squad:
+  - da el dato o explica dónde está lo que se pedía («ese campo no viene en la respuesta de producto, está en el endpoint de features/customization»), o
+  - explica cómo hacer lo que se pedía («para publicar el producto, entra en la app y hazlo desde ahí»).
+
+  En ambos casos el squad **ya hizo su trabajo**: lo que queda es que el solicitante lo pruebe o confirme, y eso no es una petición viva hacia nosotros. El hilo es ✅ y el resumen recoge la respuesta. Casos reales (01/12/2026): «Storefront vs itxrest, `optional` en productos con isCustomizable» (Ángel localizó el campo en `features/customization`) y «ZH ES PREINT, tarjetas regalo» (Ángel explicó cómo publicar el producto y Edson había pedido el milestone). **Solo vuelve a pendiente** si el solicitante responde con una petición expresa nueva al squad o si contradice la respuesta; un «gracias», un «lo probamos» o el silencio no lo reabren.
 - Sí sigue pendiente si la pregunta del squad **es necesaria para poder avanzar nosotros** (falta un dato para reproducir o corregir: «¿podéis pasarme un ejemplo?») y el solicitante no ha respondido: ahí también la pelota está fuera, pero no se ha dado respuesta de fondo; no se marca ✅ y, si hay duda de cuál de los dos casos es, va al control de dudas.
 - Caso real: «Errores 5xx y 4xx en Irlanda OY». Último mensaje de Neto: «Ya quedó desplegado en PRO. En la próxima prueba lo deberíamos ver reflejado». Se publicó como 🔴 pendiente en dos informes seguidos.
 
@@ -91,7 +96,7 @@ Un elemento es dudoso, y por tanto se pregunta, si se cumple **al menos una**:
 1. La última aportación del squad es un **diagnóstico o una conclusión sin acción terminada** («no se reproduce», «creo que es de X», «funciona por nuestro lado», «no lo vemos») y nadie del solicitante ha confirmado ni cerrado. No es un cierre ✅ ni una petición viva clara.
 2. Dos reglas apuntan a resultados distintos (p. ej. «respuesta concreta del squad» vs. «sigue abierto el ticket»), o hay que aplicar «en caso de duda» para decidir.
 3. No queda claro si el último mensaje ajeno **reabre** o solo **acusa recibo**.
-4. La pelota parece estar en otro equipo pero no hay ubicación cerrada ni petición explícita hacia Pacman/Storefront.
+4. La pelota parece estar en otro equipo pero no hay ubicación cerrada ni petición explícita hacia Pacman/Storefront. **No es duda si la respuesta del squad ya contesta la consulta** (ver «Respuesta del squad que contesta la consulta ⇒ ✅»): eso se resuelve ✅ sin preguntar.
 5. El resumen de estado que escribirías **no se sostiene con una frase concreta** del hilo (si tienes que suavizarlo con «seguimos revisando» u otra fórmula genérica, es señal de duda).
 6. Un hilo `dudoso: true` o excluido por relevancia cuyo asunto podría ser de Producto/Storefront (ver más abajo).
 
@@ -137,10 +142,11 @@ Un caso puede quedar resuelto en su Jira sin que nadie deje feedback en el hilo 
 | Situación del ticket | Decisión sobre el hilo |
 |---|---|
 | Estado en la categoría **Done** (Resuelta, Cerrado, Cancelado) | **Omitir** (motivo «ITSMECOM cerrado»). |
-| Abierto pero `Equipo Asignado` **distinto** de `jsdsoportepacman` | **Omitir** (motivo «ITSMECOM fuera de Pacman»). |
+| Abierto pero `Equipo Asignado` **distinto** de `jsdsoportepacman` | **Omitir** (motivo «ITSMECOM fuera de Pacman»). El ticket **no interesa**: no se clasifica ni se lista, tampoco como bloqueado. |
 | Abierto y `Equipo Asignado` = `jsdsoportepacman` | Se clasifica con los criterios normales. |
 | No se pudo consultar | **No apliques la regla** sobre ese hilo: clasifícalo normal y declara la limitación. |
 
+- **Un ITSMECOM fuera de `jsdsoportepacman` no se clasifica nunca, ni siquiera como bloqueado o pendiente de terceros.** Si no está en la cola del squad, no es asunto nuestro: se descarta al leerlo, sin criticidad, sin estado de atención y sin ⛔. Esto vale tanto para la consulta de abiertos como para los tickets citados en hilos.
 - **Hilo con varios ITSMECOM:** se omite solo si **todos** están cerrados o fuera de la cola de Pacman. Basta un ticket abierto y asignado a Pacman para mantenerlo; en ese caso se indica cuál sigue vivo.
 - **Qué es «Pacman» aquí:** la cola de soporte del squad, `Equipo Asignado` = `jsdsoportepacman` (se muestra como «N2 Pacman»), que es la misma que filtra la consulta principal de abiertos. Un ticket en otro equipo —aunque sea otro equipo de Pacman, como `jsddesarrollopacmanproduct` («N3 Pacman»)— **se omite**, citando el equipo real; no es cartera de soporte del squad.
 - La verificación se aplica **antes** de la criticidad y del estado de atención: un hilo omitido por este motivo no cuenta como pendiente, ni como informativo, ni como resuelto. Va a la línea final de «Omitidos» con su propio recuento.
@@ -177,7 +183,7 @@ La duda se resuelve a favor de **resuelto** solo cuando el mensaje ajeno es ineq
 
 - El estado de las PR **lo aporta `prs.py`**, no se supone: cada hilo trae su campo `prs` y el script lo resuelve en lote. Si una PR sale como `DESCONOCIDO` (no se pudo consultar), **no apliques esta regla** y decláralo en limitaciones.
 - Si **todas** las PR del hilo están cerradas (`MERGED` o `CLOSED`), el hilo se da por solucionado: **omitir** (motivo «PR cerradas»). Una PR aprobada pero `OPEN` no está cerrada.
-- Si alguna PR sigue `OPEN`, el hilo es **interno pendiente**: 🫥 si no hay respuesta concreta, 🏃‍♂️‍➡️ si el squad ya contestó algo concreto y queda una pregunta sin atender. Indica qué PR sigue abierta.
+- Si alguna PR sigue `OPEN`, el hilo es **interno pendiente**: 🫥 si no hay respuesta concreta, 🏃‍♂️‍➡️ si el squad ya contestó algo concreto y queda una pregunta sin atender. Indica qué PR sigue abierta. **Los hilos internos no llevan 📅**: su desarrollo es la propia PR, así que se quedan en 🫥 o 🏃‍♂️‍➡️ aunque el PACMAN esté enlazado.
 - Sin enlace a PR se clasifica con los criterios normales; los resueltos de miembros del squad se omiten.
 - Si el parámetro «PRs cerradas» de la skill está activo, no omitas por este motivo.
 
@@ -187,7 +193,7 @@ No somos responsables del trabajo de squads ajenos: nuestro trabajo termina al r
 
 **Regla obligatoria (sin excepciones ni criterio propio):** en un hilo abierto por un externo con **todas** las PR enlazadas aprobadas (`reviewDecision` = `APPROVED` o aprobación explícita de un miembro del squad) el hilo es **✅ resuelto**, aunque la PR siga `OPEN`, sea urgente, el último mensaje sea del squad o haya riesgo de despliegue. Esta regla **prevalece** sobre «en caso de duda, pendiente» y no se plantea al usuario. En el resumen de estado indica «PR aprobada por X, pendiente de merge/despliegue» si procede. Un hilo con PR aprobada pero con una pregunta o petición posterior del solicitante sin atender sigue siendo 🏃‍♂️‍➡️.
 
-Si alguna PR no está aprobada, el hilo sigue pendiente (🫥 o 🏃‍♂️‍➡️ según haya respuesta concreta del squad). El estado lo aporta `prs.py`; si una PR sale `DESCONOCIDO`, trátala como no aprobada y declara la limitación.
+Si alguna PR no está aprobada, el hilo sigue pendiente (🫥, 🏃‍♂️‍➡️ o 📅 según haya respuesta concreta del squad y tenga o no desarrollo planificado). El estado lo aporta `prs.py`; si una PR sale `DESCONOCIDO`, trátala como no aprobada y declara la limitación.
 
 ## Hilos cuya causa está fuera de Pacman/Storefront (escalados a otro equipo)
 
@@ -208,12 +214,37 @@ Ejemplo de referencia: «[ZA] Producto sin xmedia». El squad diagnosticó una i
 
 ## Estado de atención (2º emoji)
 
+El segundo emoji es **un único valor** de este campo: cada elemento lleva **exactamente uno** de 🫥, 🏃‍♂️‍➡️, 📅, ⛔ o ✅. Sirve para ver de un golpe qué frentes no están atendidos, cuáles están en progreso, cuáles planificados, cuáles bloqueados y cuáles resueltos. **No se combinan**: ⛔ no se añade junto a otro emoji, lo sustituye.
+
 | Emoji | Estado | Hilos de Teams | ITSMECOM |
 |-------|--------|----------------|----------|
 | 🫥 | **No atendido** | Ninguna respuesta concreta de un miembro de ProductForge. | Sin asignar o no en progreso (En Cartera). |
 | 🏃‍♂️‍➡️ | **Atendido** (en curso) | Hay respuesta concreta del squad pero el hilo sigue abierto (el último mensaje es una nueva pregunta, petición o queja del solicitante sin contestar, o queda trabajo pendiente). | Asignado y En Curso. |
+| 📅 | **Con desarrollo planificado** | El hilo sigue abierto pero ya tiene una tarea de desarrollo PACMAN enlazada: se sigue por esa tarea y no se persigue día a día en el informe. | El ticket tiene una tarea PACMAN de desarrollo enlazada y está En Curso. |
+| ⛔ | **Bloqueado o pendiente de terceros** | El hilo está esperando a otro equipo, con dueño identificable o dependencia explícita. | No aplica: un ticket de otra cola no se clasifica y uno de la nuestra nunca está bloqueado por terceros. |
 | ✅ | **Resuelto** | Hay respuesta concreta de un miembro de ProductForge y los mensajes posteriores son acuses, confirmaciones o cierres ajenos, no peticiones nuevas. | Resuelto o cerrado. |
 
+### ⛔ Bloqueado o pendiente de terceros
+
+⛔ es **un valor más del campo de atención**, no una marca que se añada al lado. Un elemento bloqueado lleva `🟠 ⛔`, no `🟠 🏃‍♂️‍➡️ ⛔`: si está esperando a otro equipo, ese es su estado. Los pendientes que se listan son 🫥, 🏃‍♂️‍➡️, 📅 y ⛔.
+
+Cuándo se pone ⛔:
+
+- **Hilos de Teams:** la última conclusión del hilo deja el caso en manos de otro equipo, con dueño identificable o con una dependencia explícita: «el proxy de cadenas no está devolviendo el customizable, hablad con ese equipo», «escalado, pendiente de dar de alta la métrica», «lo paso a Product Core para que lo revise». El resumen de estado **dice de quién se espera**.
+
+Cuándo **no** se pone ⛔:
+
+- Cuando el trabajo está en nuestras manos aunque falte un dato del solicitante: esperar una confirmación o un ejemplo **no es** un bloqueo de terceros; eso es 🫥 o 🏃‍♂️‍➡️.
+- Cuando el hilo ya está ✅ por otra razón.
+- Cuando el bloqueo es interno: otro miembro del squad, un desarrollo nuestro, una PR nuestra. Si además hay desarrollo planificado, 📅.
+
+**Regla dura de ITSMECOM: si el ticket está asignado al squad, nunca es «pendiente de terceros».** `Equipo Asignado = jsdsoportepacman` significa que la pelota es nuestra, aunque en un comentario alguien pida ayuda a Product Core, Proxy de cadenas, Operaciones o a quien sea: pedir ayuda a otro equipo **no transfiere el ticket**. Ese ticket no lleva ⛔ nunca; si hay que perseguir a otro equipo, se persigue **desde nuestro ticket**, y eso es trabajo nuestro. Y si el ticket **no está** en `jsdsoportepacman`, no llega aquí: se descarta antes de clasificar (ver «Hilos que citan un ITSMECOM»), sin ⛔ y sin nada. **⛔ no se usa nunca en ITSMECOM**: un ticket de otra cola no se lista y uno de la nuestra nunca está bloqueado por terceros.
+
+- **Precedencia entre estados:** primero manda lo resuelto (✅), después lo bloqueado por terceros (⛔), después lo planificado (📅) y por último el resto (🫥/🏃‍♂️‍➡️). Un hilo bloqueado por un tercero que además tiene desarrollo planificado se marca ⛔ y el resumen cita la clave PACMAN: lo que interesa saber es que hoy no avanza por nosotros.
+- **📅 sustituye a 🏃‍♂️‍➡️, nunca a ✅ ni a 🫥.** Un elemento que se clasificaría como atendido en curso y además tiene desarrollo planificado pasa a 📅, con el mismo resumen de estado y citando la clave PACMAN. Un 🫥 sigue siendo 🫥 aunque tenga PACMAN enlazado: nadie lo ha atendido todavía, y ese es justo el dato que interesa.
+- **Qué cuenta como desarrollo planificado:** una tarea del proyecto PACMAN **de desarrollo** enlazada al ITSMECOM (campo de enlaces del ticket) o citada en el hilo como la tarea que lo implementa. **No** cuenta la propia clave ITSMECOM, ni un PACMAN citado de pasada como contexto o como otro caso, ni una PR sin tarea.
+- **Excepción: los hilos internos del bloque «Hilos internos (PR abierta)» no llevan 📅.** Su desarrollo es la propia PR que se está revisando; se quedan en 🫥 o 🏃‍♂️‍➡️ según haya revisión o no. La regla de 📅 aplica a hilos externos, incidencias y consultas ITSMECOM.
+- **Cómo se comprueba, no se supone:** `jira_get_issue_links` en lote para los ITSMECOM candidatos, y para los hilos el PACMAN que aparezca en su texto. Si un enlace no se pudo consultar, no marques 📅 y declara la limitación.
 - **Los acuses ajenos no reabren**: tras una respuesta concreta de cierre del squad, un «gracias», un «lo tenemos en cuenta» o un «lo probamos en la próxima ronda» de una persona ajena **no** devuelve el hilo a 🏃‍♂️‍➡️; se queda ✅. Detalle de qué sí reabre en «Quién cuenta como respuesta del squad».
 - En caso de duda entre resuelto y pendiente **no decidas en solitario ni lo dejes «anotado»**: va al control de dudas (ver «Control de dudas obligatorio») y se pregunta al usuario. Solo si el usuario no puede responder, se clasifica como pendiente y se declara en limitaciones. Excepción: la regla de PR aprobada, que ya está resuelta y no se pregunta.
 - **Informativo vs petición:** un aviso FYI sin petición accionable es **informativo** (⚪, no se cuenta como pendiente). Un aviso con pregunta o petición de apoyo sin responder es una **petición** (🫥). Lee el cuerpo completo antes de marcar informativo.
@@ -258,7 +289,7 @@ Mismos factores sobre el ticket: Incidente = bug; Solicitud de servicio = consul
 
 ## Salida de la clasificación
 
-Por cada elemento, anota (para ti, no se muestra salvo petición): `id`, tipo (hilo externo / hilo interno / ITSMECOM-incidente / ITSMECOM-consulta), criticidad, atendido, informativo, omitir (con motivo) y un motivo breve que cite el factor o tope aplicado.
+Por cada elemento, anota (para ti, no se muestra salvo petición): `id`, tipo (hilo externo / hilo interno / ITSMECOM-incidente / ITSMECOM-consulta), criticidad, atendido (🫥 / 🏃‍♂️‍➡️ / 📅 / ⛔ / ✅), **persona del squad que lo lleva** (para el campo en negrita del informe), informativo, omitir (con motivo) y un motivo breve que cite el factor o tope aplicado.
 
-- Hilos 🏃‍♂️‍➡️ y ✅: **resumen de estado** (la solución en los resueltos, aunque la dieran otros equipos o el autor cerrase el hilo; lo pendiente en los de seguimiento), sin corchetes.
+- Hilos 🏃‍♂️‍➡️, 📅, ⛔ y ✅: **resumen de estado** (la solución en los resueltos, aunque la dieran otros equipos o el autor cerrase el hilo; lo pendiente en los de seguimiento y de quién se espera en los ⛔), sin corchetes. En los 📅 y en los ⛔ con desarrollo, el resumen **cita la clave PACMAN**.
 - ITSMECOM: **descripción** breve del problema, sacada de los últimos comentarios o, si no hay, de la descripción; sin corchetes ni datos inventados.
