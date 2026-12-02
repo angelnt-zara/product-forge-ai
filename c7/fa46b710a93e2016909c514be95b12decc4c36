@@ -1,0 +1,21 @@
+aicontext/skills/product-forge-revision-prs/SKILL.md
+  s_48569b9061b038::t_37a535e94c2d87 68,81
+aicontext/skills/product-forge-revision-prs/criterios.md
+  s_48569b9061b038::t_3f6220b40ca6da 3,5-12,42,53-68,70-76,107-113,134,136,138
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c7fa46b710a93e2016909c514be95b12decc4c36",
+  "prompts": {},
+  "sessions": {
+    "s_48569b9061b038": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dcd7e86aaffeFZuePyOz8ep6Q1",
+        "model": "claude-sonnet-5.5"
+      },
+      "human_author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}
