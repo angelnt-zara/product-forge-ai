@@ -3,7 +3,7 @@
 Checklist que usa el agente al revisar. Se organiza en **dos grandes bloques**, y los puntos de cada uno son también la estructura del informe y de los comentarios publicados:
 
 - **A. Criterios comunes** (aplican a cualquier repo): A1 Alcance funcional, A2 Respeto del contrato y A3 Regresión.
-- **B. Criterios específicos por repo**: solo se aplican los del repo de la PR. Hoy: B1 `mic-productstorefront` (alineamiento entre APIs, regresión específica y rendimiento) y B2 `mic-pacmanproducts` (pendiente de definir).
+- **B. Criterios específicos por repo**: solo se aplican los del repo de la PR (ver los apartados B1, B2…).
 
 Además, **Instrucciones del repo** (`AGENTS.md`, `copilot-instructions`) se comprueba siempre. La profundidad de cada punto se ajusta al riesgo de la PR (PR de documentación o de tests: bastan A1 e Instrucciones del repo). Un punto sin hallazgos se resume en una línea («sin hallazgos») y no se desarrolla.
 
@@ -133,7 +133,43 @@ Basa el hallazgo en el código y el flujo reales, no en suposiciones. Si no pued
 
 ## B2. `mic-pacmanproducts`
 
-_Pendiente de definir._
+Aplica a PR de `mic-pacmanproducts`, la herramienta de gestión de datos de producto. Lo crítico es el volumen y la corrección del dato, no la latencia.
+
+### B2.1 Arquitectura
+
+Solo se analiza en PR que introducen mucho código nuevo o tocan la estructura del servicio (módulos, capas, paquetes, conectores).
+- Respeta la arquitectura hexagonal y el *vertical slicing* de `AGENTS.md` (`com.inditex.micpcprods.<capa>.<dominio>.<propósito>`), con el mismo dominio funcional en `domain`, `application` e `infrastructure`.
+- No se crean paquetes deprecados (`adapter`, `port`, `motor`, `rest`, `mothers` globales, `scripts`); los adaptadores van en `infrastructure.<dominio>.components.<sistema-o-tecnologia>`.
+- Los conectores nuevos cumplen los puntos de ensamblado de `AGENTS.md` («Añadir un conector»).
+
+### B2.2 Independencia de tenant
+
+- Evita caminos que solo funcionen para un tenant o marca, o que se bifurquen por ellos (filtros, ids, datasets o comprobaciones fijos en el código).
+- Si la diferencia es necesaria, debe ser **configurable por ConfigMap** (`paas/config_paas/configmap_*.yml`: valor por defecto en el común y override por tenant, entorno o slot solo donde difiera), no hardcodeada ni solo en `application-*.yml`.
+- Si una limitación a un tenant es intencionada, debe estar declarada en el Jira o en la PR.
+
+### B2.3 Resiliencia
+
+- **Idempotencia:** ¿qué ocurre si un job o evento se ejecuta dos veces? Duplicados, escrituras parciales o estado incoherente en Mongo.
+- **Reintentos:** qué errores son reintentables y cuáles deben terminar en KO. Evita bucles de reintento sobre un dato corrupto. Qué queda si el proceso se interrumpe a mitad.
+- Fallo o lentitud de un sistema externo: timeout, degradación y efecto en el resto del lote.
+- Concurrencia en escrituras (p. ej. control de versión o revisión) y arranque correcto con la configuración real: propiedades sin valor por defecto, tareas programadas sin cron o puertos sin implementación.
+
+### B2.4 Rendimiento
+
+El rendimiento importa por el **volumen**, no por la latencia.
+- Los casos de uso expuestos al frontal (API REST) deben ser ligeros. Los procesos pesados (masivos, por lotes, con muchas llamadas externas o a Mongo) se delegan en procesos asíncronos (jobs).
+- Busca consultas o llamadas externas dentro de bucles en jobs y migraciones, y revisa paginación, tamaño de lote y consultas sin límite.
+- En endpoints REST, señala un trabajo pesado ejecutado en la petición o un N+1 evidente. No pidas mediciones.
+
+### B2.5 Regresión específica
+
+Complementa A3:
+- **Retrocompatibilidad:** con los documentos y datos que ya existen en PRO (migraciones, campos nuevos ausentes en datos antiguos, índices) y con los scripts versionados de `infrastructure.database`.
+- **Rollback:** si hay que revertir el despliegue, ¿la versión anterior sigue funcionando con los datos que ha escrito la nueva (campos o valores nuevos, migraciones ya ejecutadas, índices, eventos publicados, jobs encolados)? Si la migración no es reversible, debe haber una estrategia explícita (migración compatible en dos pasos, flag apagable por ConfigMap o limpieza de datos).
+- **Impacto en terceros:** consumidores del dato, eventos o contrato (Core, Grids, Tags, SmartGroups, Storefront y otros squads). ¿Cambia algo que consumen? ¿Se les ha avisado?
+- Cambios en `themis/` (versión de `dbmodel.yml` e índices) y en `pipe/` (topics) coherentes con el código.
+- **IT:** Products tiene pocas y no se ejecutan en la CI de PR. No se exigen IT nuevas; solo comprueba si la PR toca un camino cubierto por una IT existente, y en ese caso que se haya actualizado o ejecutado (indica quién y dónde).
 
 ## Instrucciones del repo (`AGENTS.md`, `copilot-instructions`)
 
