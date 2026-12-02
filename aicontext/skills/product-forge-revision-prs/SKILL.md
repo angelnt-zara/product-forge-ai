@@ -68,6 +68,7 @@ Con el MCP de Jira (skill `/product-forge-jira`): `jira_get_issue` **y** `jira_g
 Aplica los criterios comunes (A) y los específicos del repo de la PR (B), más «Instrucciones del repo», de [criterios.md](criterios.md), con la profundidad que indica según el riesgo de la PR. Reglas generales:
 
 - Basa cada hallazgo en el diff, el código del clon, los contratos, las pruebas o la configuración. Cita fichero o clase.
+- **Analiza tú antes de preguntar:** lo que se pueda deducir leyendo el diff y el clon (qué cambia, qué se elimina o modifica, de dónde salen los datos, qué volumen) lo resuelves tú. Las preguntas al autor son solo para lo que el código no puede responder.
 - Si no se puede confirmar la intención del autor, formula **pregunta o riesgo potencial**, no defecto demostrado. Es lo que piden las `copilot-instructions` del repo.
 - Prioriza los incumplimientos de arquitectura y de `AGENTS.md`. Los de estilo, solo si tienen impacto.
 - Si una PR ya mergeada incumple o una conclusión depende de algo que no has podido leer (valores de ConfigNow, Jira sin acceso, CI), dilo expresamente.

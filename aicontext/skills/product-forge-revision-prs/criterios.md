@@ -63,6 +63,14 @@ Para cada cambio sensible, revisa si existe y si es necesario:
 - Validación fuera del CI pendiente (Stage, PREINT, caso real): señálala y di quién y cuándo debe hacerla.
 - Cobertura o mutación no ejecutadas (p. ej. PIT omitido): decláralo.
 
+**Análisis de riesgo (lo hace el revisor, no el autor):** no traslades al autor lo que puedes averiguar leyendo el diff y el clon. Busca activamente qué comportamiento existente cambia:
+- Se elimina, renombra o modifica una respuesta, un campo, un valor, un código de error o un evento que ya existe, o cambia su obligatoriedad o semántica.
+- Cambia el comportamiento de un endpoint, caso de uso o proceso existente (también por un manejador de excepciones o configuración compartida).
+- Cambia la versión de una dependencia o de un contrato: ¿arrastra otros cambios además del de la PR? ¿Es estable (no `SNAPSHOT` ni `unstable`) para poder mergear?
+- Un endpoint o campo **nuevo** y aditivo no es un riesgo por sí mismo. Solo lo es si un consumidor se engancha a él y, ante un rollback, dejaría de funcionar.
+
+Si tras el análisis no hay riesgo, dilo y di qué has comprobado (p. ej. «el diff solo añade; las únicas líneas eliminadas son …»). Reserva las preguntas al autor para lo que no se pueda deducir del código.
+
 Propón tests concretos, con el escenario y la API en que faltan, ordenados por prioridad. No los escribas salvo petición.
 
 # B. Criterios específicos por repo
@@ -146,7 +154,7 @@ Solo se analiza en PR que introducen mucho código nuevo o tocan la estructura d
 
 - Evita caminos que solo funcionen para un tenant o marca, o que se bifurquen por ellos (filtros, ids, datasets o comprobaciones fijos en el código).
 - Si la diferencia es necesaria, debe ser **configurable por ConfigMap** (`paas/config_paas/configmap_*.yml`: valor por defecto en el común y override por tenant, entorno o slot solo donde difiera), no hardcodeada ni solo en `application-*.yml`.
-- Si una limitación a un tenant es intencionada, debe estar declarada en el Jira o en la PR.
+- Un comportamiento acoplado a un tenant o marca es 🔴 aunque el Jira o la PR lo indiquen o lo acepten: no se justifica por alcance funcional. Debe resolverse con configuración o eliminarse.
 
 ### B2.3 Resiliencia
 
@@ -159,6 +167,7 @@ Solo se analiza en PR que introducen mucho código nuevo o tocan la estructura d
 
 El rendimiento importa por el **volumen**, no por la latencia.
 - Los casos de uso expuestos al frontal (API REST) deben ser ligeros. Los procesos pesados (masivos, por lotes, con muchas llamadas externas o a Mongo) se delegan en procesos asíncronos (jobs).
+- Antes de calificar un camino de «pesado», averigua **de dónde salen los datos y cuánto volumen** manejan. Si son de Mongo local y la volumetría no es alta, es aceptable. Es relevante cuando el volumen es grande o crece sin límite, o cuando hay muchas llamadas a sistemas externos (no de simples lecturas locales). Si no puedes estimar el volumen, di que es un riesgo condicionado a él, no un hallazgo.
 - Busca consultas o llamadas externas dentro de bucles en jobs y migraciones, y revisa paginación, tamaño de lote y consultas sin límite.
 - En endpoints REST, señala un trabajo pesado ejecutado en la petición o un N+1 evidente. No pidas mediciones.
 
@@ -166,7 +175,7 @@ El rendimiento importa por el **volumen**, no por la latencia.
 
 Complementa A3:
 - **Retrocompatibilidad:** con los documentos y datos que ya existen en PRO (migraciones, campos nuevos ausentes en datos antiguos, índices) y con los scripts versionados de `infrastructure.database`.
-- **Rollback:** si hay que revertir el despliegue, ¿la versión anterior sigue funcionando con los datos que ha escrito la nueva (campos o valores nuevos, migraciones ya ejecutadas, índices, eventos publicados, jobs encolados)? Si la migración no es reversible, debe haber una estrategia explícita (migración compatible en dos pasos, flag apagable por ConfigMap o limpieza de datos).
+- **Rollback:** si hay que revertir el despliegue, ¿la versión anterior sigue funcionando con los datos que ha escrito la nueva (campos o valores nuevos, migraciones ya ejecutadas, índices, eventos publicados)? Si la migración no es reversible, debe haber una estrategia explícita (migración compatible en dos pasos, flag apagable por ConfigMap o limpieza de datos). Un tipo de job nuevo que la versión anterior no soporta queda en KO sin hacer nada: no es un riesgo.
 - **Impacto en terceros:** consumidores del dato, eventos o contrato (Core, Grids, Tags, SmartGroups, Storefront y otros squads). ¿Cambia algo que consumen? ¿Se les ha avisado?
 - Cambios en `themis/` (versión de `dbmodel.yml` e índices) y en `pipe/` (topics) coherentes con el código.
 - **IT:** Products tiene pocas y no se ejecutan en la CI de PR. No se exigen IT nuevas; solo comprueba si la PR toca un camino cubierto por una IT existente, y en ese caso que se haya actualizado o ejecutado (indica quién y dónde).
