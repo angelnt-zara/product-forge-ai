@@ -1,8 +1,15 @@
 # Criterios de revisión de PR (modo B)
 
-Checklist que usa el agente al revisar. Está organizada en **bloques de foco**, que son también la estructura del informe y de los comentarios publicados: 1 Alcance, 2 Respeto del contrato, 3 Alineamiento entre APIs, 4 Rendimiento, 5 Regresión y 6 Instrucciones del repo. Los bloques 1 a 5 son los críticos acordados con el equipo; el 6 comprueba el cumplimiento de las instrucciones del repo. La profundidad de cada bloque se ajusta al riesgo de la PR (PR de documentación o de tests: bastan los bloques 1 y 6). Un bloque sin hallazgos se resume en una línea («sin hallazgos») y no se desarrolla.
+Checklist que usa el agente al revisar. Se organiza en **dos grandes bloques**, y los puntos de cada uno son también la estructura del informe y de los comentarios publicados:
 
-## 1. Alcance funcional
+- **A. Criterios comunes** (aplican a cualquier repo): A1 Alcance funcional, A2 Respeto del contrato y A3 Regresión.
+- **B. Criterios específicos por repo**: solo se aplican los del repo de la PR. Hoy: B1 `mic-productstorefront` (alineamiento entre APIs, regresión específica y rendimiento) y B2 `mic-pacmanproducts` (pendiente de definir).
+
+Además, **Instrucciones del repo** (`AGENTS.md`, `copilot-instructions`) se comprueba siempre. La profundidad de cada punto se ajusta al riesgo de la PR (PR de documentación o de tests: bastan A1 e Instrucciones del repo). Un punto sin hallazgos se resume en una línea («sin hallazgos») y no se desarrolla.
+
+# A. Criterios comunes
+
+## A1. Alcance funcional
 
 **Qué aporta**
 - ¿Qué problema resuelve y para quién? Resúmelo en una o dos frases.
@@ -32,7 +39,7 @@ Los huecos son preguntas o riesgos con el caso concreto, no listas genéricas. S
 - Un ✅ exige un test o un fragmento de código que lo demuestre. Sin evidencia, es ❓.
 - Comprueba también lo contrario: comportamiento nuevo en el código que ningún criterio ni test cubre.
 
-## 2. Respeto del contrato
+## A2. Respeto del contrato
 
 Aplica a **cualquier contrato API first** (OpenAPI, AsyncAPI, gRPC): `app-ecommhub`, `app-pacman` (`apis/rest/<servicio>/`, `apis/event/<servicio>/`, `apis/grpc/`) y repos similares. Se aplica cuando la PR añade, cambia o hace depender de un campo de un DTO, evento o respuesta de API (también los que se rellenan en un mapper).
 
@@ -43,9 +50,30 @@ Aplica a **cualquier contrato API first** (OpenAPI, AsyncAPI, gRPC): `app-ecommh
 - **Cambios en el contrato:** ¿es retrocompatible (campo opcional nuevo) o rompe consumidores (campo nuevo `required`, tipo o valor cambiado)? ¿Hay ejemplos actualizados?
 - Si el contrato no está accesible o la versión no se puede confirmar, formula la conclusión como pregunta o riesgo, no como defecto.
 
-## 3. Alineamiento entre APIs (Product StoreFront)
+## A3. Regresión
 
-Aplica a `mic-productstorefront` y a los repos que tengan el mismo patrón. Las tres entradas son `zara-rest` (itxrest), `brands-rest` (Cadenas) y `storefront-rest` (API unificada). Son en gran medida independientes: no asumas que la lógica o la configuración ya están compartidas.
+Marca un cambio como **sensible** cuando toca una ruta caliente (PDP, parrillas), un servicio compartido por varias APIs, la fuente de datos de una respuesta, un contrato, una caché o configuración que activa comportamiento.
+
+Para cada cambio sensible, revisa si existe y si es necesario:
+- Test unitario del escenario nuevo **y** de los límites: vacío, duplicados, varios candidatos, orden, upstream con error, flag apagado.
+- Test de integración (IT) de cada punto de entrada afectado (API, evento, job) y de cada variante que sirva el mismo resultado, con sus fixtures o datos de prueba actualizados.
+- Caso «el dato que antes se obtenía por otra vía ya no llega» cuando cambia la fuente de datos (pérdida silenciosa de resultados).
+- Test que demuestre la regresión (falla sin el cambio y pasa con él), como declara la PR.
+- Fixtures y datos de prueba modificados a mano: que cuadren con los tests y estén explicados.
+- Validación fuera del CI pendiente (Stage, PREINT, caso real): señálala y di quién y cuándo debe hacerla.
+- Cobertura o mutación no ejecutadas (p. ej. PIT omitido): decláralo.
+
+Propón tests concretos, con el escenario y la API en que faltan, ordenados por prioridad. No los escribas salvo petición.
+
+# B. Criterios específicos por repo
+
+## B1. `mic-productstorefront`
+
+Aplica solo a PR de `mic-productstorefront` y de repos con el mismo patrón.
+
+### B1.1 Alineamiento entre APIs
+
+Las tres entradas son `zara-rest` (itxrest), `brands-rest` (Cadenas) y `storefront-rest` (API unificada). Son en gran medida independientes: no asumas que la lógica o la configuración ya están compartidas.
 
 **Sinónimos:** coloquialmente `zara-rest` se llama «REST Zara» o «Adapter Zara», y `brands-rest` «REST Brands», «REST Cadenas» o «Adapter Cadenas». Son lo mismo; el usuario puede usar cualquiera y en el informe debes usar el nombre que él use.
 
@@ -76,7 +104,13 @@ El alineamiento se comprueba en dos ejes, y ambos deben quedar explícitos en el
 - Si la PR no añade configuración pero **reutiliza** una clave, verifica igualmente su ámbito (tienda, cadena) y dónde está definida.
 - Si no puedes ver los valores efectivos de ConfigNow, dilo y plantéalo como pregunta.
 
-## 4. Rendimiento
+### B1.2 Regresión específica de StoreFront
+
+Complementa A3:
+- IT por cada API afectada (Adapter Zara, Adapter Cadenas, StoreFront) y por cada operación de StoreFront que sirva el mismo DTO (p. ej. `getProductById` **y** `getProductsByReference`).
+- Las ITs de StoreFront usan fixtures separadas para Zara y Cadenas: actualiza y verifica ambas.
+
+### B1.3 Rendimiento
 
 Aplica a las PR que afectan a StoreFront (`storefront-rest` y los casos de uso, servicios y repositorios que usa) y a los Adapters. Es el tercer criterio prioritario: un cambio correcto que multiplica las llamadas a un servicio externo puede degradar la PDP o las parrillas aunque pase todos los tests.
 
@@ -97,22 +131,11 @@ Aplica a las PR que afectan a StoreFront (`storefront-rest` y los casos de uso, 
 
 Basa el hallazgo en el código y el flujo reales, no en suposiciones. Si no puedes medir el efecto (no ejecutas build ni tests), formula el peor caso como riesgo y pide al autor la comparativa de llamadas, latencia o tamaño de respuesta.
 
-## 5. Regresión
+## B2. `mic-pacmanproducts`
 
-Marca un cambio como **sensible** cuando toca una ruta caliente (PDP, parrillas), un servicio compartido por varias APIs, la fuente de datos de una respuesta, un contrato, una caché o configuración que activa comportamiento.
+_Pendiente de definir._
 
-Para cada cambio sensible, revisa si existe y si es necesario:
-- Test unitario del escenario nuevo **y** de los límites: vacío, duplicados, varios candidatos, orden, upstream con error, flag apagado.
-- IT por cada API afectada (Adapter Zara, Adapter Cadenas, StoreFront) y por cada operación de StoreFront que sirva el mismo DTO (p. ej. `getProductById` **y** `getProductsByReference`). Las ITs de StoreFront usan fixtures separadas para Zara y Cadenas: actualiza y verifica ambas.
-- Caso «el dato que antes se obtenía por otra vía ya no llega» cuando cambia la fuente de datos (pérdida silenciosa de resultados).
-- Test que demuestre la regresión (falla sin el cambio y pasa con él), como declara la PR.
-- Fixtures y datos de prueba modificados a mano: que cuadren con los tests y estén explicados.
-- Validación fuera del CI pendiente (Stage, PREINT, caso real): señálala y di quién y cuándo debe hacerla.
-- Cobertura o mutación no ejecutadas (p. ej. PIT omitido): decláralo.
-
-Propón tests concretos, con el escenario y la API en que faltan, ordenados por prioridad. No los escribas salvo petición.
-
-## 6. Instrucciones del repo (`AGENTS.md`, `copilot-instructions`)
+## Instrucciones del repo (`AGENTS.md`, `copilot-instructions`)
 
 - Lee las instrucciones completas y los documentos que enlazan. Aplica sus reglas de revisión tal cual (p. ej. «priorizar arquitectura sobre estilo», «formular como pregunta si no se confirma la intención»).
 - Arquitectura: la lógica de negocio en el dominio, los controladores solo traducen y delegan, los sistemas externos detrás de puertos y adaptadores, y las restricciones de solo lectura o de capas que declare el repo.

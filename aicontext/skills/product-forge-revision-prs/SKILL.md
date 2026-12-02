@@ -65,7 +65,7 @@ Con el MCP de Jira (skill `/product-forge-jira`): `jira_get_issue` **y** `jira_g
 
 ### 3. Revisar
 
-Aplica todos los bloques de [criterios.md](criterios.md), con la profundidad que indica según el riesgo de la PR. Reglas generales:
+Aplica los criterios comunes (A) y los específicos del repo de la PR (B), más «Instrucciones del repo», de [criterios.md](criterios.md), con la profundidad que indica según el riesgo de la PR. Reglas generales:
 
 - Basa cada hallazgo en el diff, el código del clon, los contratos, las pruebas o la configuración. Cita fichero o clase.
 - Si no se puede confirmar la intención del autor, formula **pregunta o riesgo potencial**, no defecto demostrado. Es lo que piden las `copilot-instructions` del repo.
@@ -78,7 +78,7 @@ Aplica todos los bloques de [criterios.md](criterios.md), con la profundidad que
 **Breve por defecto** y organizado por los bloques de [criterios.md](criterios.md). Máximo ~15 líneas en la respuesta inicial; el detalle (tablas, trazas de mapeo) solo si el usuario lo pide. Un hallazgo por viñeta, con fichero o clase.
 
 1. **Cabecera:** PR, autor, estado, Jira y veredicto (aprobable / aprobable con comentarios / cambios necesarios), en 2-3 líneas.
-2. **Una línea por bloque**, en el orden de `criterios.md`, con su estado (✅ sin hallazgos / 🟡 / 🔴 / ❓) y, solo si los hay, sus hallazgos.
+2. **Una línea por punto** (A1, A2, A3, el B que toque e Instrucciones del repo), en el orden de `criterios.md`, con su estado (✅ sin hallazgos / 🟡 / 🔴 / ❓) y, solo si los hay, sus hallazgos.
 3. **Preguntas al autor** (las que cambian el veredicto), con severidad 🔴 / 🟡 / 🟢 según `criterios.md`.
 4. **Limitaciones** (lo no verificado: build, tests, ConfigNow, Jira sin acceso).
 
