@@ -1,18 +1,19 @@
 ---
 name: product-forge-revision-prs
-description: Flujo de revisión de PR para el squad Products Forge.
+ description: Flujo de PR para el squad Products Forge: descubrir hilos que piden revisión, revisar una PR y avisar al squad de una PR propia.
 ---
 
 # Product Forge: revisión de PR
 
 > **Invocación explícita obligatoria:** esta skill solo se ejecuta cuando el usuario la pide de forma explícita. No la cargues ni ejecutes por inferencia, por coincidencia con la descripción ni desde otra skill o subagente. Si dudas de que la petición sea explícita, pregunta antes con la herramienta `question`.
 
-Flujo con dos modos que ejecuta el agente principal `product-forge-pana`. Son independientes y se pueden encadenar:
+Flujo con tres modos que ejecuta el agente principal `product-forge-pana`. Son independientes y se pueden encadenar:
 
 1. **Descubrir** los hilos de Teams que piden al squad la revisión de una PR (modo A).
 2. **Revisar** una PR concreta contra los bloques de foco de [criterios.md](criterios.md) (modo B).
+3. **Avisar al squad** de una PR propia (abierta por el usuario o por el agente) para que la revise (modo C). Es el sentido inverso de A y B: en lugar de atender peticiones de revisión, las origina.
 
-Es de **solo lectura** hasta que el usuario pide publicar. Publicar (reviews en GitHub, resumen en Teams, comentarios en Jira) requiere siempre confirmación previa, y aprobar una PR requiere además autorización expresa (ver «Publicación»).
+Los modos A y B son de **solo lectura** hasta que el usuario pide publicar; el modo C solo lee hasta que el usuario confirma el aviso. Publicar (reviews en GitHub, resumen en Teams, comentarios en Jira) requiere siempre confirmación previa, y aprobar una PR requiere además autorización expresa (ver «Publicación»).
 
 Skills de apoyo: `/product-forge-teams` (lectura de canales), `/product-forge-github` (`gh`, miembros del squad) y `/product-forge-jira` (MCP de Jira). No dupliques su contenido aquí.
 
@@ -20,6 +21,7 @@ Skills de apoyo: `/product-forge-teams` (lectura de canales), `/product-forge-gi
 
 - Modo A: "qué PR nos piden revisar", "hilos de revisión de PR", "PR pendientes de revisar", "revisiones pendientes en los canales".
 - Modo B: "revisa esta PR", "revisa <URL de PR>", "análisis crítico de la PR", "¿cumple la PR el Jira?".
+- Modo C: "publica la PR en el canal del equipo", "avisa al squad de la PR", "notifica la PR abierta", "pide revisión de la PR", "publica las PR que acabamos de abrir".
 - Encadenado: "busca las PR que nos piden revisar y revísalas".
 
 ## Modo A: descubrir hilos que piden revisión
@@ -85,6 +87,38 @@ Aplica los criterios comunes (A) y los específicos del repo de la PR (B), más 
 
 Un hallazgo es 🟡 o 🔴 solo si has comprobado que afecta al comportamiento; si no, es pregunta o 🟢. Enlaces como URL completa visible; fechas y horas en `Europe/Madrid`.
 
+## Modo C: avisar al squad de una PR propia
+
+Publica en Teams un hilo nuevo en el canal **SQUAD Product Forge 🛠️** que pide la revisión de una o varias PR abiertas por el usuario (o por el agente en la sesión). No revisa nada: solo reúne lo necesario, compone el mensaje y publica bajo confirmación. Es de solo lectura hasta la confirmación.
+
+### 1. Reunir los datos
+
+- **PR:** las URL que indique el usuario; si dice «las PR que acabamos de abrir», las abiertas en esta conversación (nunca las deduzcas de otra fuente). Con `gh pr view <url> --json number,title,state,isDraft,baseRefName,headRefName,labels,reviewDecision`.
+- **Jira:** la clave del título o de la rama (`jira_get_issue`, skill `/product-forge-jira`). Una PR de rama `internal/` no tiene ticket: dilo en el mensaje, no inventes uno.
+- **Qué pretende el cambio:** sal de la descripción de la PR, del Jira y de lo hecho en la conversación; no releas el diff si ya lo conoces.
+- Si la PR está en **borrador**, avísalo y ofrece pasarla a «ready for review» antes de avisar al squad (cambiar el estado es una escritura: confirmación previa). Una PR cerrada o mergeada no se notifica.
+- **Hilo previo:** antes de abrir un hilo nuevo, comprueba si ya hay uno del squad con esa PR en el canal (por ejemplo con `extract_channel.py` sobre el canal y buscando el número de PR). Si existe, propón **responder en él** (`publish.py reply`) en lugar de duplicarlo.
+
+### 2. Componer el mensaje
+
+- **Título (`--subject`, obligatorio, 10-15 palabras):** empieza por la clave de Jira entre corchetes (`[PACMAN-NNN] …`). Si el aviso incluye varias PR y alguna no tiene ticket (`internal/`), el título lleva la clave de la que sí lo tiene y aclara al final que hay otra PR internal (p. ej. «… (más una PR internal)»). Si ninguna tiene ticket, usa `[INTERNAL]`.
+- **Cuerpo, en este orden:**
+  1. Una frase que diga cuántas PR son, en qué repo y cuál es la del Jira y cuál es internal.
+  2. **Un bloque por PR**: enlace (`[PR 12345](url)`, sin corchetes ni `(`/`)` dentro del texto del enlace), enlace al Jira si lo tiene y 2-4 viñetas con la **explicación funcional**: qué problema resuelve, qué cambia para el sistema o para quien lo opera y a qué tenants o marcas afecta. Sin nombres de clases, sin detalle de implementación.
+  3. **Efectos a tener en cuenta** si los hay (p. ej. «activa el export en el resto de tenants», «cambia el comportamiento en PRO») y **pasos pendientes tras desplegar** (limpiar ConfigNow, reejecutar jobs). Solo lo que hayas verificado; lo que no, no lo afirmes.
+  4. **Mención al equipo:** una línea con `@ProductForge` justo antes del aviso de IA, para que la etiqueta ProductForge reciba la notificación. Es parte fija del aviso: se publica con `--mention-tag ProductForge` (ver `/product-forge-teams`).
+  5. Aviso de IA como última línea, según `/product-forge-teams`.
+- Si hay varias PR, van **en el mismo hilo**, no en uno por PR.
+- Formato: solo la sintaxis admitida por `publish.py` (sin tablas ni encabezados `#`).
+
+### 3. Publicar
+
+1. Muestra al usuario el **título y el texto exactos** y el destino (canal «SQUAD Product Forge 🛠️», hilo nuevo, o respuesta en el hilo existente) y pide confirmación con `question`. Si el usuario cambia algo (por ejemplo el título), aplícalo y vuelve a comprobarlo con `--dry-run` antes de publicar.
+2. Comprueba el HTML con `--dry-run` (debe salir `<at id="0">ProductForge</at>` y la sección «menciones») y publica con `publish.py root --team 1301738f-827e-48ec-8770-3f0922c1c295 --channel "19:c2d93e0c05834c5f885f7ebbb2a82da8@thread.tacv2" --subject "<título>" --message-file <fichero> --mention-tag ProductForge`. Si el aviso va como respuesta en un hilo existente, `publish.py reply ... --mention-tag ProductForge`.
+3. Tras publicar, muestra el enlace al hilo, a cada PR y al Jira (URL completa en su propia línea).
+
+Menciona siempre a `@ProductForge`, y solo a esa etiqueta, salvo que el usuario pida otra cosa. No avises de PR de repos que no sean del squad sin preguntar. Un aviso ya publicado no se puede editar ni borrar: ante cualquier duda de contenido, pregunta antes.
+
 ## Publicación
 
 Por defecto el informe solo se muestra al usuario. Publicar es opcional, pide siempre confirmación y tiene **dos destinos con distinto nivel de detalle**:
@@ -105,4 +139,4 @@ Si el usuario no indica destino, propón por defecto ambos (GitHub con el detall
 
 ## Orquestación
 
-No se usan subagentes: el modo A es un script y el modo B necesita juicio sobre el código y el Jira, que es tarea del agente principal. Si el usuario pide revisar varias PR, hazlo en serie: cada una requiere su propio clon y su propia lectura, y mezclar contextos degrada la revisión. Lanza en paralelo, en el mismo bloque de llamadas, solo el `contexto_pr.py` de cada PR y la lectura de Jira.
+No se usan subagentes: el modo A es un script, el modo B necesita juicio sobre el código y el Jira y el modo C compone un mensaje con datos que ya tiene el agente principal. Si el usuario pide revisar varias PR, hazlo en serie: cada una requiere su propio clon y su propia lectura, y mezclar contextos degrada la revisión. Lanza en paralelo, en el mismo bloque de llamadas, solo el `contexto_pr.py` de cada PR y la lectura de Jira.

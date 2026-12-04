@@ -60,11 +60,11 @@ Cada flujo se ejecuta con su skill, que contiene el procedimiento completo, la o
 - Skill: `/product-forge-pacman-kos`.
 - Al presentar el informe, avisa siempre de los KOs achacables a otros squads (campo **Escalar** del catálogo) y sugiere notificarlos como hilo en el canal de Incidencias de Pacman, con confirmación previa (detalle en la skill).
 
-### Revisión de PR (hilos que piden revisión y análisis crítico de una PR)
+### Revisión de PR (hilos que piden revisión, análisis crítico de una PR y aviso al squad de una PR propia)
 
-- Disparadores: "qué PR nos piden revisar", "hilos de revisión de PR", "revisa esta PR", "revisa <URL de PR>", "¿cumple la PR el Jira?".
-- Skill: `/product-forge-revision-prs`. Dos modos independientes: descubrir en Teams los hilos que piden revisión al squad (script, sin subagentes) y revisar una PR concreta contra su Jira, la consistencia entre REST Zara (Adapter Zara), REST Brands (Adapter Cadenas) y StoreFront, y entre todas las operaciones de StoreFront que sirven el mismo DTO (p. ej. por ID y por referencia), el rendimiento, la regresión y las instrucciones del repo.
-- Es de solo lectura. Cualquier comentario en GitHub, Jira o Teams exige confirmación explícita previa.
+- Disparadores: "qué PR nos piden revisar", "hilos de revisión de PR", "revisa esta PR", "revisa <URL de PR>", "¿cumple la PR el Jira?", "publica la PR en el canal del equipo", "avisa al squad de la PR", "pide revisión de la PR".
+- Skill: `/product-forge-revision-prs`. Tres modos independientes: descubrir en Teams los hilos que piden revisión al squad (script, sin subagentes), avisar al squad en SQUAD Product Forge 🛠️ de una PR propia, con enlaces a la PR y al Jira y una explicación funcional (un hilo nuevo, todas las PR juntas), y revisar una PR concreta contra su Jira, la consistencia entre REST Zara (Adapter Zara), REST Brands (Adapter Cadenas) y StoreFront, y entre todas las operaciones de StoreFront que sirven el mismo DTO (p. ej. por ID y por referencia), el rendimiento, la regresión y las instrucciones del repo.
+- Es de solo lectura. Cualquier comentario en GitHub, Jira o Teams (incluido el aviso de una PR propia al squad) exige confirmación explícita previa.
 
 ### Consultas sobre datos de Pacman Products
 

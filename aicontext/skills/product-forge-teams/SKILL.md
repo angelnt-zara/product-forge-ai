@@ -115,6 +115,7 @@ python3 .opencode/skills/product-forge-teams/scripts/publish.py chat \
   **No uses el 1:1 que `chat list` muestra como «Chat with <nombre del usuario>»**: puede ser el de otra persona (ya se envió por error a Vicente Vidal Aznar). Antes de enviar a cualquier chat 1:1, verifica el destinatario real leyendo `chat messages`, e indica el chat exacto en la confirmación.
 
 - **Hilo nuevo en un canal** (p. ej. escalado a otro squad, ver `/product-forge-pacman-kos`): usa `publish.py root` con `--subject`. El asunto es obligatorio y va en el `subject` del mensaje raíz, no como primera línea en negrita. El canal y su `groupId`/`channelId` los determina el flujo que publica; esta skill solo resuelve el mecanismo.
+  Para el **aviso de una PR propia al squad** (ver `/product-forge-revision-prs`, modo C), el canal es «SQUAD Product Forge 🛠️» (`groupId` `1301738f-827e-48ec-8770-3f0922c1c295`, `channelId` `19:c2d93e0c05834c5f885f7ebbb2a82da8@thread.tacv2`), el mismo de la daily pero como hilo nuevo, no como respuesta al hilo de la daily.
 
 ### Formato del mensaje
 
@@ -124,5 +125,6 @@ python3 .opencode/skills/product-forge-teams/scripts/publish.py chat \
 - **Líneas consecutivas sin viñeta** se unen en un mismo párrafo, separadas por un espacio. Para forzar un salto, deja una línea en blanco.
 - **Corchetes prohibidos en el texto del enlace:** `[` y `]` dentro de `[texto](url)` rompen el Markdown y el enlace sale como URL cruda. Reemplaza `[PACMAN-NNN] título` por `PACMAN-NNN: título`, elimina cualquier otro `[` o `]` (y `(` `)` sin balancear) y no uses títulos truncados con `…`.
 - **`&`, `<` y `>`** se escapan solos; puedes escribirlos en el texto.
+- **Menciones a etiquetas de Teams:** escribe `@<etiqueta>` en una línea del texto (p. ej. `@ProductForge`) y pasa `--mention-tag <etiqueta>` a `publish.py root` o `reply`; el script lo convierte en la mención real y notifica a los miembros de la etiqueta. La etiqueta debe estar en `ETIQUETAS` (hoy solo `ProductForge`, id de Graph del team del squad) y el texto debe contener `@<etiqueta>`, o el script aborta. Sin el flag, `@ProductForge` se publica como texto plano y no notifica a nadie. Para añadir otra etiqueta, copia su `id` del campo `mentions[].mentioned.tag.id` de un mensaje del canal. `chat` no admite menciones. Verificado el 04/12/2026 con una respuesta de prueba en el hilo de un aviso de PR: Graph la devuelve con la mención de tipo `tag` y el equipo recibió la notificación.
 - **Una única fuente del texto** para que el borrador mostrado al usuario y lo enviado coincidan: el fichero `--message-file`. El borrador se muestra como se vería en Teams (enlaces sobre el texto, sin URLs); si se pide el literal, con las URLs completas.
 - **Comprueba con `--dry-run`** el HTML antes de publicar. Valida que no queden backticks ni `**` a la vista.

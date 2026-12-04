@@ -26,7 +26,11 @@ Opciones:
     --message <texto>      alternativa a --message-file
     --subject <texto>      asunto del hilo (obligatorio en `root`, 10-15 palabras)
     --html                 el texto ya es HTML y se envía tal cual
-    --dry-run              imprime el HTML resultante sin publicar
+    --mention-tag <tag>    menciona una etiqueta de Teams (repetible). El texto debe
+                           contener `@<tag>` (p. ej. `@ProductForge`); se sustituye por la
+                           mención real y notifica a los miembros de la etiqueta. Solo en
+                           canales (`root` y `reply`). Etiquetas conocidas: ver ETIQUETAS.
+    --dry-run              imprime el HTML resultante (y las menciones) sin publicar
     --yes                  no pide confirmación interactiva
 
 Soporta: **negrita**, *cursiva*, `código`, listas `- item`, listas numeradas
@@ -81,6 +85,13 @@ from teams.app import create_app  # noqa: E402
 from teams.config import GRAPH_BETA  # noqa: E402
 
 AVISO_IA = "🤖 Mensaje generado con IA"
+
+# Etiquetas de Teams del equipo «SQUAD Product Forge» que se pueden mencionar con
+# `--mention-tag`. El id es el de la etiqueta en Graph (sale del campo `mentions[].mentioned.tag.id`
+# de los mensajes del canal); solo vale en el team 1301738f-827e-48ec-8770-3f0922c1c295.
+ETIQUETAS = {
+    "ProductForge": "YzhlOGJkYjYtOGU3Yy00MWQ1LWJjNDEtMzdmZmYzYzMzYjc1IyMxMzAxNzM4Zi04MjdlLTQ4ZWMtODc3MC0zZjA5MjJjMWMyOTUjI3QxaURyUFYweQ==",
+}
 
 # Marcadores internos para proteger el código inline del resto de conversiones.
 _CODE_OPEN, _CODE_CLOSE = "\x00CODE\x00", "\x00/CODE\x00"
@@ -239,6 +250,28 @@ def _validar_salida(html: str) -> None:
         sys.exit("ERROR: el aviso de IA se perdió en la conversión.")
 
 
+def _aplicar_menciones(html: str, etiquetas: list[str]) -> tuple[str, list[dict]]:
+    """Sustituye `@<etiqueta>` por `<at id="N">etiqueta</at>` y construye `mentions`.
+
+    Falla si la etiqueta no es conocida o si el texto no contiene `@<etiqueta>`: una
+    mención pedida y no colocada se perdería en silencio.
+    """
+    menciones: list[dict] = []
+    for i, nombre in enumerate(dict.fromkeys(etiquetas)):
+        if nombre not in ETIQUETAS:
+            sys.exit(f"ERROR: etiqueta desconocida '{nombre}'. Conocidas: {', '.join(ETIQUETAS)}.")
+        marca = f"@{nombre}"
+        if marca not in html:
+            sys.exit(f"ERROR: el texto no contiene '{marca}' para colocar la mención.")
+        html = html.replace(marca, f'<at id="{i}">{nombre}</at>')
+        menciones.append({
+            "id": i,
+            "mentionText": nombre,
+            "mentioned": {"tag": {"id": ETIQUETAS[nombre], "displayName": nombre}},
+        })
+    return html, menciones
+
+
 def _leer_texto(args) -> str:
     if args.message_file:
         return Path(args.message_file).read_text(encoding="utf-8").strip()
@@ -258,17 +291,23 @@ def main() -> None:
         sp.add_argument("--dry-run", action="store_true")
         sp.add_argument("--yes", action="store_true")
 
+    def con_menciones(sp):
+        sp.add_argument("--mention-tag", action="append", default=[], metavar="TAG",
+                        help="menciona una etiqueta de Teams (el texto debe contener @TAG)")
+
     sp = sub.add_parser("root", help="Publica un mensaje raíz (hilo nuevo) en un canal")
     sp.add_argument("--team", required=True)
     sp.add_argument("--channel", required=True)
     sp.add_argument("--subject", required=True, help="Título del hilo (10-15 palabras)")
     comunes(sp)
+    con_menciones(sp)
 
     sp = sub.add_parser("reply", help="Responde en un hilo existente")
     sp.add_argument("--team", required=True)
     sp.add_argument("--channel", required=True)
     sp.add_argument("--thread", required=True)
     comunes(sp)
+    con_menciones(sp)
 
     sp = sub.add_parser("chat", help="Envía a un chat")
     sp.add_argument("--chat", required=True)
@@ -284,9 +323,17 @@ def main() -> None:
         cuerpo = markdown_to_teams_html(texto)
         _validar_salida(cuerpo)
 
+    menciones: list[dict] = []
+    if getattr(args, "mention_tag", None):
+        cuerpo, menciones = _aplicar_menciones(cuerpo, args.mention_tag)
+
     if args.dry_run:
         print("=== HTML a publicar ===")
         print(cuerpo)
+        if menciones:
+            print("\n=== menciones ===")
+            for m in menciones:
+                print(f"@{m['mentionText']} (etiqueta {m['mentioned']['tag']['id'][:12]}…)")
         if getattr(args, "subject", None):
             print(f"\n=== subject ===\n{args.subject}")
         return
@@ -295,18 +342,27 @@ def main() -> None:
 
     if args.cmd == "root":
         url = f"{GRAPH_BETA}/teams/{args.team}/channels/{args.channel}/messages"
-        data = _cliente_graph(app).post(
-            url,
-            body={
-                "subject": args.subject,
-                "body": {"contentType": "html", "content": cuerpo},
-            },
-        )
+        payload = {
+            "subject": args.subject,
+            "body": {"contentType": "html", "content": cuerpo},
+        }
+        if menciones:
+            payload["mentions"] = menciones
+        data = _cliente_graph(app).post(url, body=payload)
         print(f"✓ Hilo publicado (id {data.get('id')}).")
         print(f"  {data.get('webUrl', '')}")
 
     elif args.cmd == "reply":
-        msg_id = app.graph.reply_to_channel(args.team, args.channel, args.thread, cuerpo)
+        if menciones:
+            # `reply_to_channel` no admite menciones: se publica directamente en Graph.
+            url = f"{GRAPH_BETA}/teams/{args.team}/channels/{args.channel}/messages/{args.thread}/replies"
+            data = _cliente_graph(app).post(
+                url,
+                body={"body": {"contentType": "html", "content": cuerpo}, "mentions": menciones},
+            )
+            msg_id = data.get("id")
+        else:
+            msg_id = app.graph.reply_to_channel(args.team, args.channel, args.thread, cuerpo)
         print(f"✓ Respuesta publicada (id {msg_id}).")
 
     else:  # chat
