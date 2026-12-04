@@ -31,6 +31,9 @@ El Jira lo escribe el mismo equipo que lo implementa: no des por buena su defini
 - Criterios que se cumplen «por construcción» pero cuyo comportamiento real no está demostrado, o que el propio Jira da por supuestos.
 - Efectos laterales: otros endpoints, eventos, cachés, informes o procesos que leen el mismo dato.
 - Si el Jira es ambiguo o contradice la PR, di cuál de los dos parece equivocado y por qué.
+- **Conflicto con otro trabajo en curso:** busca otras PR y Jira abiertos del mismo repo, componente o clases que pidan un comportamiento opuesto o solapado. Un conflicto funcional sin resolver impide el veredicto «aprobable»; propón enlazar los dos Jira y aclara con el equipo cuál prevalece.
+- **Alcance escrito:** si el Jira exige algo (p. ej. «se cumple también en la otra API») y la PR lo deja fuera por una decisión del equipo, esa decisión debe constar en el Jira; si no consta, señálalo para que se añada.
+- **Desalineamiento previo o introducido:** si la diferencia entre APIs o variantes ya existía antes de la PR, no es culpa de la PR: déjalo como nota 🟢 para otro Jira. Si lo introduce la PR, debe ser una decisión consciente y estar anotada.
 
 Los huecos son preguntas o riesgos con el caso concreto, no listas genéricas. Si no encuentras ninguno, dilo y di qué has probado.
 
@@ -63,7 +66,9 @@ Para cada cambio sensible, revisa si existe y si es necesario:
 - Validación fuera del CI pendiente (Stage, PREINT, caso real): señálala y di quién y cuándo debe hacerla.
 - Cobertura o mutación no ejecutadas (p. ej. PIT omitido): decláralo.
 
-**Análisis de riesgo (lo hace el revisor, no el autor):** no traslades al autor lo que puedes averiguar leyendo el diff y el clon. Busca activamente qué comportamiento existente cambia:
+**Re-revisión:** comprueba siempre en el código del último commit que lo corregido está realmente corregido (diff desde tu revisión anterior) y revisa lo que el cambio pueda haber afectado. Cierra explícitamente los comentarios atendidos.
+
+**Análisis de riesgo (lo hace el revisor, no el autor):** no traslades al autor lo que puedes averiguar leyendo el diff y el clon. Si dudas de si un cambio en una clase es intencionado, haz el análisis de impacto extremo a extremo (todos sus llamadores y consumidores hasta la respuesta final, qué cambia y para quién) y presenta el resultado; pregunta solo lo que ese análisis no pueda responder. Busca activamente qué comportamiento existente cambia:
 - Se elimina, renombra o modifica una respuesta, un campo, un valor, un código de error o un evento que ya existe, o cambia su obligatoriedad o semántica.
 - Cambia el comportamiento de un endpoint, caso de uso o proceso existente (también por un manejador de excepciones o configuración compartida).
 - Cambia la versión de una dependencia o de un contrato: ¿arrastra otros cambios además del de la PR? ¿Es estable (no `SNAPSHOT` ni `unstable`) para poder mergear?
@@ -109,8 +114,10 @@ El alineamiento se comprueba en dos ejes, y ambos deben quedar explícitos en el
 - ¿Se usa en las tres APIs con el mismo significado? Busca claves duplicadas o distintas que controlen la misma regla; compara valores por defecto, ámbitos y overrides.
 - **Dónde vive la configuración:** el valor por defecto debe estar en el ConfigMap general (`paas/config_paas/configmap.yml`), con overrides por cadena, entorno o slot **solo donde difiera**, sin repetir el valor mayoritario. ConfigNow se usa para sobrescribir en caliente, no para sustituir al ConfigMap. Comprueba que la clave aparece en `paas/`. Si solo se resuelve por ConfigNow, señálalo.
 - Una diferencia entre APIs puede ser intencional: pide que esté justificada, no que se copie la misma clave.
+- **Configuración efectiva:** el valor que rige no es solo el de `paas/` del repo; ConfigNow puede sobrescribirlo. Antes de señalar un problema de configuración, consulta el valor publicado (si tienes acceso) en los destinos afectados, y averigua si está repetido por plataforma, slot o dataset.
+- **Sugerencia (🟢, no bloquea):** si una configuración existente es relativamente estática o cambia poco y vive en ConfigNow, sugiere trasladarla al ConfigMap del repo y dejar ConfigNow para lo volátil. Si el ConfigMap declara un valor que ConfigNow sobrescribe, señálalo: el valor del repo no es el efectivo y engaña al revisor.
 - Si la PR no añade configuración pero **reutiliza** una clave, verifica igualmente su ámbito (tienda, cadena) y dónde está definida.
-- Si no puedes ver los valores efectivos de ConfigNow, dilo y plantéalo como pregunta.
+- Si no puedes ver los valores efectivos de ConfigNow, dilo y plantéalo como pregunta, no como hallazgo.
 
 ### B1.2 Regresión específica de StoreFront
 
@@ -195,3 +202,5 @@ Complementa A3:
 - 🟡 **A resolver:** riesgo plausible, hueco de consistencia o de pruebas, o pregunta al autor cuya respuesta puede cambiar el veredicto.
 - 🟢 **Menor:** mejora, convención o aclaración documental.
 - ❓ **Sin evidencia:** no se ha podido comprobar (indica qué falta).
+
+Un 🟡 o 🔴 exige haberlo comprobado; si lo has deducido solo leyendo código, dilo («por lectura de código»). Lo que dependa de algo externo al diff se investiga antes de publicar; si no se puede comprobar, va como pregunta o ❓. Un check de CI en rojo (lint, PaaS, verificación) es 🔴 por sí mismo.

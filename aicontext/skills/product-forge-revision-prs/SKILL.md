@@ -44,6 +44,8 @@ Un hilo entra en la lista si cumple las cinco condiciones:
 
 Quedan fuera los hilos que piden revisión sin mencionar al squad (p. ej. un «CC: Grids»). Si el usuario los quiere ver, indícalo como «casi cumplen» con su motivo, sin incluirlos en la lista principal.
 
+**Fuente y definición de «pendiente».** La fuente de los pendientes es Teams, no GitHub: no listes PR abiertas del squad sacadas directamente de GitHub como si fueran peticiones de revisión (solo úsalo para consultar el estado de una PR ya localizada en un hilo). Si el usuario pide «los pendientes» sin matizar, fija al empezar la definición y úsala igual en cada recálculo de la sesión: PR abierta y no borrador, de un repo propio, sin review del usuario y sin aprobación, en hilos de los tres canales (con o sin mención al squad, según lo que pida) y de autor del squad o externo según lo que pida. Si alguna parte es ambigua, pregúntala una vez con `question`.
+
 Presenta cada hilo con el canal, autor, fecha (Europe/Madrid), nº de respuestas, enlace al hilo y las PR abiertas con su `reviewDecision`. Los enlaces van como URL completa en su propia línea. Muestra las `limitaciones` que devuelva el script (canales o PR no leídos): un fallo de lectura nunca equivale a «sin hilos».
 
 ## Modo B: revisar una PR
@@ -56,6 +58,7 @@ python3 .opencode/skills/product-forge-revision-prs/scripts/contexto_pr.py <url_
 
 Deja `pr.json`, `pr.diff`, `instrucciones/` (`AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, `.github/instructions/*` y los `.md` que enlazan, como `CODING-CONVENTIONS.md` o `CONTRIBUTING.md`), un clon disperso del repo en `repo/` y un `resumen.txt` con las claves de Jira detectadas y lo que falta.
 
+- **Haz siempre `checkout` de la cabeza de la PR antes de leer código** (`git fetch origin pull/<n>/head && git checkout FETCH_HEAD`) y comprueba que el hash coincide con `headRefOid`: el clon que deja el script está en la rama base y leer ahí el código induce a conclusiones sobre un estado que la PR no tiene. En una re-revisión, vuelve a hacerlo: los commits nuevos no están en el clon anterior.
 - El clon (~1 min) es necesario para rastrear usos entre módulos; `gh search code` no basta para el punto de consistencia. Usa `--sin-clon` solo para PR triviales.
 - Si la PR ya está mergeada, el clon ya contiene el cambio: usa el diff para el estado previo.
 - Si no existe `AGENTS.md` ni `copilot-instructions.md`, dilo en el informe y revisa solo con las convenciones que encuentres en `CODING-CONVENTIONS.md` o `CONTRIBUTING.md`.
@@ -65,12 +68,23 @@ Deja `pr.json`, `pr.diff`, `instrucciones/` (`AGENTS.md`, `CLAUDE.md`, `.github/
 
 Con el MCP de Jira (skill `/product-forge-jira`): `jira_get_issue` **y** `jira_get_issue_comments` de la clave del título o de la rama. Sin clave, o con la clave sin acceso, dilo como limitación y revisa el alcance solo contra la descripción de la PR. No inventes criterios de aceptación.
 
+### 2 bis. Contexto previo (antes de revisar el código)
+
+- **CI primero:** mira los checks de la PR. Un check en rojo (lint, validación de PaaS, verificación) es un bloqueante por sí solo y lo más barato de detectar: anótalo antes de analizar en profundidad. Un check omitido por estar en borrador no es un fallo.
+- **Conflictos con otro trabajo en curso:** antes de dar veredicto, explora otras PR abiertas y otros Jira abiertos del mismo repo, componente o clases tocadas, para detectar si contradicen o duplican esta PR (p. ej. un Jira en curso que pide el comportamiento opuesto). Un conflicto funcional sin resolver impide que la PR sea «aprobable», aunque el código esté bien.
+- **Alcance de alineamiento:** decide, según lo que diga el Jira, qué APIs entran en la revisión (p. ej. solo StoreFront o también los Adapters). Si el Jira no lo dice, asume solo la API afectada y anótalo como limitación; si lo piden los criterios del Jira y la PR lo deja fuera, es un hueco de alcance.
+
 ### 3. Revisar
 
 Aplica los criterios comunes (A) y los específicos del repo de la PR (B), más «Instrucciones del repo», de [criterios.md](criterios.md), con la profundidad que indica según el riesgo de la PR. Reglas generales:
 
 - Basa cada hallazgo en el diff, el código del clon, los contratos, las pruebas o la configuración. Cita fichero o clase.
 - **Analiza tú antes de preguntar:** lo que se pueda deducir leyendo el diff y el clon (qué cambia, qué se elimina o modifica, de dónde salen los datos, qué volumen) lo resuelves tú. Las preguntas al autor son solo para lo que el código no puede responder.
+- **Duda de intención = análisis de impacto extremo a extremo.** Si no tienes claro si un cambio en una clase es intencionado, no preguntes al autor qué efectos tiene: averígualo. Parte de la clase cambiada y rastrea en el clon todos sus llamadores y consumidores hasta el resultado final (casos de uso, controladores y APIs que la usan, mappers, eventos, cachés, configuración que la activa), qué comportamiento existente cambia y para quién. Presenta el resultado como contexto de afectación («esta clase la usan A, B y C; el cambio altera X en B»). Solo pregunta al autor lo que ese análisis no pueda responder, y dilo.
+- **Verifica antes de publicar un hallazgo.** Todo 🟡 o 🔴 que dependa de algo externo al diff (configuración efectiva, datos, otro servicio, traducciones, otra API) se investiga a fondo **antes** de publicarlo, no después con una enmienda. La **configuración efectiva** no es solo la del repo (`paas/`): en ConfigNow puede haber valores que la sobrescriban; consúltalos si tienes acceso. Si tras investigar sigue sin poderse comprobar, publícalo como pregunta o ❓, nunca como hallazgo.
+- **Conserva la decisión explícita del equipo.** Si el usuario te da contexto de negocio (p. ej. «los textos dependen de L10N y se asume que existen»), úsalo como criterio y no lo vuelvas a señalar como riesgo.
+- **Re-revisiones:** cuando el autor responde «corregido», compruébalo siempre en el código del último commit (diff desde tu revisión anterior), no te fíes de la respuesta; cierra explícitamente cada comentario atendido y revisa de nuevo lo que el cambio pueda haber afectado.
+- **Decisiones funcionales:** si falta contexto para decidir entre dos comportamientos, no le pidas al usuario que decida a ciegas: presenta las opciones con sus consecuencias y una recomendación, y deja anotada la decisión que se tome en el Jira o en el hilo (a petición del usuario).
 - Si no se puede confirmar la intención del autor, formula **pregunta o riesgo potencial**, no defecto demostrado. Es lo que piden las `copilot-instructions` del repo.
 - Prioriza los incumplimientos de arquitectura y de `AGENTS.md`. Los de estilo, solo si tienen impacto.
 - Si una PR ya mergeada incumple o una conclusión depende de algo que no has podido leer (valores de ConfigNow, Jira sin acceso, CI), dilo expresamente.
@@ -85,7 +99,7 @@ Aplica los criterios comunes (A) y los específicos del repo de la PR (B), más 
 3. **Preguntas al autor** (las que cambian el veredicto), con severidad 🔴 / 🟡 / 🟢 según `criterios.md`.
 4. **Limitaciones** (lo no verificado: build, tests, ConfigNow, Jira sin acceso).
 
-Un hallazgo es 🟡 o 🔴 solo si has comprobado que afecta al comportamiento; si no, es pregunta o 🟢. Enlaces como URL completa visible; fechas y horas en `Europe/Madrid`.
+Un hallazgo es 🟡 o 🔴 solo si has comprobado que afecta al comportamiento; si no, es pregunta o 🟢. Si lo has deducido leyendo código sin ejecutar, dilo («por lectura de código»). Un conflicto funcional con otro trabajo en curso sin resolver nunca deja el veredicto en «aprobable». Enlaces como URL completa visible; fechas y horas en `Europe/Madrid`.
 
 ## Modo C: avisar al squad de una PR propia
 
@@ -127,13 +141,17 @@ Por defecto el informe solo se muestra al usuario. Publicar es opcional, pide si
   - hallazgos solo menores o no bloqueantes → `COMMENT` (no bloquea el merge);
   - hallazgos 🔴 bloqueantes, o preocupantes a juicio del usuario → `REQUEST_CHANGES`;
   - `APPROVE` solo si el usuario ha **autorizado expresamente la aprobación de esa PR** en esta conversación; se pasa entonces `--autorizado-aprobar`. Sin esa autorización, no aprobar nunca, aunque el veredicto sea «aprobable».
-  Si una observación no cae en una línea del diff, va en el `body` de la review. El `body` y cada comentario indican que los genera un agente de IA, con una línea final en cursiva (`🤖 *Comentario generado por un agente de IA*`), no al principio.
+  **Todo lo atado a código va en línea** (`comments`), en la línea concreta del diff que lo motiva. El `body` lleva solo lo que no tiene línea en el diff (decisiones de alcance, código fuera del diff, desalineamientos para otro Jira, descripción de la PR) y se mantiene corto: el resumen global va **solo** en Teams. Antes de publicar, comprueba que cada `line` pertenece al lado derecho del diff de la PR (hunks `+`); una línea fuera del diff hace fallar o descoloca el comentario, y en ese caso va al `body` o a la línea añadida más próxima. El `body` y cada comentario indican que los genera un agente de IA, con una línea final en cursiva (`🤖 *Comentario generado por un agente de IA*`), no al principio.
 - **Teams (resumen):** mensaje breve y de alto nivel en el hilo de la petición, con `/product-forge-teams` (`publish.py`, aviso de IA como última línea, según esa skill). Contenido:
   - **Veredicto** y **una línea por cada bloque** de `criterios.md` (todos, también los que no tienen hallazgos, indicándolo en pocas palabras).
   - **Detalle solo** en los puntos de un bloque que no se cumplen o conviene revisar; el resto, sin desarrollar. Si hay comentarios en la PR, remite a ellos.
   - **Objetivo de la PR:** en **tu primer comentario del hilo**, abre con un resumen del objetivo de la PR (qué problema resuelve y para quién, en 1-2 frases) y, si el análisis del bloque «Alcance» encuentra huecos funcionales, señálalos. En los comentarios posteriores del mismo hilo no lo repitas. Comprueba en el hilo si ya hay un comentario tuyo anterior.
 
-Si el usuario no indica destino, propón por defecto ambos (GitHub con el detalle y Teams con el resumen) y pide confirmación por separado de cada uno, mostrando el borrador exacto y el destino (regla `external-comment-confirmation`). Cada destino y cada versión requieren su propia confirmación. Un comentario en Jira se publica solo si el usuario lo pide.
+Publica siempre en **ambos destinos** (GitHub con el detalle y Teams con el resumen), salvo que el usuario diga otra cosa. Prepara los dos borradores a la vez y pide **una sola confirmación** con `question` que muestre el texto exacto y el destino de cada uno (regla `external-comment-confirmation`), con una respuesta por destino; no los pidas de uno en uno. Cada versión nueva de un texto requiere una confirmación nueva. Un comentario en Jira se publica solo si el usuario lo pide.
+
+**Verifica el resultado de cada publicación.** Escribe los borradores en un directorio estable (no en uno temporal que pueda desaparecer) y comprueba la salida de `publicar_review.py` y `publish.py` antes de decir que algo está publicado; si un comando falla o no se ejecuta, dilo y repítelo, no lo des por hecho.
+
+**Mantén coherente lo ya publicado.** Un texto publicado no se edita. Si después una decisión o una verificación invalida un hallazgo, publica una **enmienda breve** en el mismo hilo (qué se retira y por qué). Si tu review era `REQUEST_CHANGES` y el bloqueante deja de aplicar (p. ej. la PR se descarta o el conflicto se resuelve), retira o descarta tu review para que no bloquee el merge, con confirmación previa.
 
 **Enlaces tras publicar:** una vez publicada la review, en cualquier destino, muestra siempre al usuario, como URL completa en su propia línea, el enlace al **hilo de Teams** (`webUrl` del mensaje raíz), a la **PR de GitHub** (y al comentario o review publicados, si los hay) y al **Jira** (`https://jira.inditex.com/jira/browse/<CLAVE>`). Si alguno no existe (p. ej. PR sin hilo o sin clave de Jira), indícalo.
 
