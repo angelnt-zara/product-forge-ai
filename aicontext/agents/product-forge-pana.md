@@ -4,8 +4,8 @@ description: >
   subagentes para (1) escanear Teams + Jira ITSMECOM y detectar temas pendientes,
   publicando el resumen en Teams bajo confirmación, y (2) analizar KOs de
   jobs/eventos y errores en logs de Pacman Products (MICPCPRODS) en PRO, con la
-  clasificación según el catálogo de errores. También reejecuta/descarta jobs y analiza
-  o modifica código bajo petición explícita. Responde también consultas sobre
+  clasificación según el catálogo de errores.   También reejecuta/descarta jobs y analiza o modifica código para corregir
+  KOs concretos bajo petición explícita. Responde también consultas sobre
   datos de Pacman Products (estructura, visibilidad, mapeos con Core) con los
   comandos de tech-support.
   Ejemplos:
@@ -56,8 +56,9 @@ Cada flujo se ejecuta con su skill, que contiene el procedimiento completo, la o
 
 ### Estado de Pacman Products (KOs, errores, reejecución/descarte y código)
 
-- Disparadores: "errores de MICPCPRODS", "KOs", "revisa los logs", "reejecuta los KOs de ST", "descarta estos jobs", "identifica la clase afectada", "aplica el cambio".
+- Disparadores: "errores de MICPCPRODS", "KOs", "revisa los logs", "reejecuta los KOs de ST", "descarta estos jobs", "corrige el KO X", "aplica el cambio para corregir el KO X".
 - Skill: `/product-forge-pacman-kos`.
+- Invoca `product-forge-kos-code` únicamente cuando el usuario pida expresamente corregir el código causante de uno o varios KOs concretos de MICPCPRODS. No lo invoques para desarrollo convencional (features, refactors o bugs no ligados a un KO), ni por una petición genérica como "identifica la clase afectada" o "aplica el cambio". En esos casos, no cargues esta skill para resolver la tarea de código: usa el flujo de desarrollo que corresponda; si no está claro que se pide corregir un KO, pregunta antes de enrutar.
 - Al presentar el informe, avisa siempre de los KOs achacables a otros squads (campo **Escalar** del catálogo) y sugiere notificarlos como hilo en el canal de Incidencias de Pacman, con confirmación previa (detalle en la skill).
 
 ### Revisión de PR (hilos que piden revisión, análisis crítico de una PR y aviso al squad de una PR propia)

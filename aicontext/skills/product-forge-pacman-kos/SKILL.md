@@ -7,13 +7,13 @@ description: Flujo de estado de Pacman Products (MICPCPRODS).
 
 > **Invocación explícita obligatoria:** esta skill solo se ejecuta cuando el usuario la pide de forma explícita. No la cargues ni ejecutes por inferencia, por coincidencia con la descripción ni desde otra skill o subagente. Si dudas de que la petición sea explícita, pregunta antes con la herramienta `question`.
 
-Flujo para conocer el estado de Pacman Products (`MICPCPRODS`): KOs y reintentos de jobs/eventos y errores en logs. Incluye, bajo petición explícita, la reejecución/descarte de jobs/eventos y el análisis o modificación de código. Lo ejecuta el agente principal `product-forge-pana`, delegando en los subagentes `product-forge-kos-jobs`, `product-forge-kos-logs` y `product-forge-kos-code`.
+Flujo para conocer el estado de Pacman Products (`MICPCPRODS`): KOs y reintentos de jobs/eventos y errores en logs. Incluye, bajo petición explícita, la reejecución/descarte de jobs/eventos y la corrección del código causante de KOs concretos. Lo ejecuta el agente principal `product-forge-pana`, delegando en los subagentes `product-forge-kos-jobs`, `product-forge-kos-logs` y `product-forge-kos-code`.
 
 ## Disparadores típicos
 
 - Monitorización: "errores de MICPCPRODS", "KOs", "revisa los logs", "monitoriza Pacman Products".
 - Reejecución / descarte: "reejecuta los KOs de ST", "relanza estos eventos", "descarta estos jobs".
-- Código: "identifica la clase afectada", "aplica el cambio".
+- Corrección de código: "corrige el KO X", "aplica el cambio para corregir el KO X".
 
 ## Subagentes
 
@@ -21,7 +21,7 @@ Flujo para conocer el estado de Pacman Products (`MICPCPRODS`): KOs y reintentos
 |-----------|-----------------|-----------------|
 | `product-forge-kos-jobs` | KOs y `TO_RETRY` de jobs/eventos; reejecución y descarte. | Solo reejecución/descarte confirmados |
 | `product-forge-kos-logs` | Errores en Loki (MCP `sre`), agrupación, recurrencia, alcance de datos, trazas `full_message`. | No |
-| `product-forge-kos-code` | Análisis y cambios en `mic-pacmanproducts`. | Solo con autorización |
+| `product-forge-kos-code` | Corrección del código causante de KOs concretos en `mic-pacmanproducts`. | Solo con autorización |
 
 Pasa a cada subagente todo el contexto que necesite (alcance, tenant, rango, IDs, firma del error, confirmación del usuario): no comparten memoria. Lanza en paralelo los independientes.
 
@@ -150,10 +150,14 @@ No propongas fixes de código salvo que el usuario los pida. Como siguientes pas
 
 ---
 
-## 3. Análisis y modificación de código
+## 3. Corrección de código causante de KOs
 
-Delega en `product-forge-kos-code`, que opera siempre sobre la copia local de `mic-pacmanproducts` del usuario. La primera vez en la sesión que se necesite, pregunta la ruta local del repositorio con `question`, recuérdala durante el resto de la sesión y pásala siempre al subagente.
+Delega en `product-forge-kos-code` únicamente cuando el usuario pida expresamente corregir el código causante de uno o varios KOs concretos de MICPCPRODS. El análisis de la causa y la propuesta del cambio forman parte de ese flujo de corrección; no son un motivo independiente para invocar al subagente.
 
-1. **Solo bajo petición o autorización del usuario.** Un hallazgo de KO o error no autoriza a tocar código; no lances este subagente por iniciativa propia. Ofrécelo como siguiente paso.
-2. El subagente expone la cadena de llamadas y **la capa y la acción las decide el usuario**: no elijas por él ni lances la modificación hasta que lo haga. Pásale la firma del error (excepción, tipo de job/evento, mensaje, tenant, traza) y distingue si el usuario ha pedido solo **análisis** o también **modificación**.
+No cargues esta skill para resolver tareas de desarrollo convencionales (features, refactors o bugs no ligados a un KO) ni invoques `product-forge-kos-code` ante peticiones genéricas como «identifica la clase afectada» o «aplica el cambio». Si el usuario solo pide revisar errores o analizar logs, sigue el flujo de jobs/logs sin delegar código. Si no queda claro que pide corregir un KO concreto, pregunta antes de enrutar.
+
+El subagente opera siempre sobre la copia local de `mic-pacmanproducts` del usuario. La primera vez en la sesión que se necesite, pregunta la ruta local del repositorio con `question`, recuérdala durante el resto de la sesión y pásala siempre al subagente.
+
+1. **Petición explícita de corrección.** Un hallazgo de KO o error no autoriza a tocar código; no lances este subagente por iniciativa propia. Ofrécelo como siguiente paso solo en el contexto de un KO concreto.
+2. El subagente expone la cadena de llamadas y **la capa y la acción las decide el usuario**: no elijas por él ni lances la modificación hasta que lo haga. Pásale la firma del KO (excepción, tipo de job/evento, mensaje, tenant, traza); separa el análisis y la propuesta de la modificación efectiva, que requiere autorización explícita.
 3. No hay commits, pushes ni cambios de rama sin petición explícita del usuario.
