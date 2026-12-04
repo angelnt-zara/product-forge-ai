@@ -1,6 +1,6 @@
 ---
 name: product-forge-revision-prs
- description: Flujo de PR para el squad Products Forge: descubrir hilos que piden revisión, revisar una PR y avisar al squad de una PR propia.
+description: "Flujo de PR para el squad Products Forge: descubrir hilos que piden revisión, revisar una PR y avisar al squad de una PR propia."
 ---
 
 # Product Forge: revisión de PR
