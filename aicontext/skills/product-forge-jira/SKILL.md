@@ -41,6 +41,12 @@ Crear, comentar, transicionar o asignar tickets **modifica estado**: solo con pe
 
 El label del squad Product Forge es siempre `sq#product`. No uses `sq#productforge`, `sq#productForge` ni variantes similares, aunque otras skills (p. ej. `/jira-pacman`) lo mencionen para flujos de roadmap.
 
+### Título (`summary`) al crear tickets
+
+No antepongas el nombre del squad al título: ni `[Products]`, ni `[ProductForge]`, ni variantes. El label `sq#product` ya identifica al squad, así que el título solo lleva la descripción del trabajo (p. ej. `Sustituir la consulta DB2 de descubrimiento de MOCAs por la versión en 2 fases`).
+
+Si luego abres una PR, el título de la PR es `[PACMAN-NNN] <summary exacto del ticket>`: al no llevar prefijo el summary, tampoco lo lleva la PR. Si cambias el summary de un ticket que ya tiene PR, actualiza también el título de la PR para que coincida.
+
 ### Formato de la descripción al crear tickets
 
 Al crear un ticket, estructura la descripción (Jira Wiki Markup) con **paneles**, no con encabezados:
