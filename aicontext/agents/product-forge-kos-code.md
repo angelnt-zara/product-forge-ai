@@ -83,7 +83,7 @@ Opera **únicamente** sobre la copia local de `mic-pacmanproducts` del usuario, 
 ## Git
 
 - No hagas commit, push, cambio de rama ni cualquier operación git de escritura salvo petición explícita del usuario.
-- Si se pide commit, respeta las convenciones: rama `feature|bugfix|hotfix/PACMAN-NNN` (pide el ticket si falta), nunca commits directos a `main`/`develop`, commit firmado (`git commit -S`) con formato `<type>: [PACMAN-NNN] descripción en imperativo`.
+- Si se pide commit, respeta las convenciones: rama `<tipo>/PACMAN-NNN-<desc>` con `<tipo>` = `improvement|feature|bugfix|hotfix` (pide el ticket si falta) y `<desc>` = 1-2 palabras en kebab-case que describan la PR (p. ej. `improvement/PACMAN-40897-amanda-timeout`); la suma del nombre del repo y el de la rama no debe superar **63 caracteres** (límite de Sherpa), acorta `<desc>` si no cabe (los `hotfix/` van sin descripción: `hotfix/PACMAN-NNN`), nunca commits directos a `main`/`develop`, commit firmado (`git commit -S`) con formato `<type>: [PACMAN-NNN] descripción en imperativo`.
 - Antes de editar, comprueba `git status` y avisa si hay cambios previos sin commitear que puedan mezclarse.
 
 ## Qué no haces
