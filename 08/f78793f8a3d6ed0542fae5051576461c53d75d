@@ -1,0 +1,21 @@
+aicontext/agents/product-forge-kos-code.md
+  s_c63fcbd0751857::t_4e5a1410b7e9bf 86
+aicontext/agents/product-forge-pana.md
+  s_c63fcbd0751857::t_1bafc6beaaab90 87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "08f78793f8a3d6ed0542fae5051576461c53d75d",
+  "prompts": {},
+  "sessions": {
+    "s_c63fcbd0751857": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_db5037746ffeh96sxV1ITomBxr",
+        "model": "claude-sonnet-5.5"
+      },
+      "human_author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}
