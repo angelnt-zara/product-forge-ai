@@ -27,6 +27,7 @@ Product Forge y Tags son los dos squads «de producto» del área, así que much
 **De C-PacmanTags:**
 - **Tags**, salvo que se hable de **tags de estilismo**, que son nuestros.
 - **Looks** a secas.
+- **Cuadrados de color** de la ficha de producto: la selección de colores que se pinta, el orden y su configuración. Incluye los errores al cambiarlos o configurarlos desde Pacman. Ojo: que un color no aparezca por visibilidad, campaña o publicación sigue siendo nuestro.
 
 **De C-PacmanGrids:**
 - **Producto que no aparece en un grid** cuando la causa no apunta a visibilidad, campaña o estructura. Ojo: si es por visibilidad, campaña o publicación, es nuestro y el ticket está bien escalado. Si es por definición del grid, es de Grids.
