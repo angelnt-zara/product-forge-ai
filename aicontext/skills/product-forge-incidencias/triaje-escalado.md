@@ -50,16 +50,19 @@ Product Forge y Tags son los dos squads «de producto» del área, así que much
 
 ### Cómo se muestra
 
-En el informe, y **solo si hay alguno**, una línea al final del bloque ITSMECOM:
+El aviso va **dentro del propio bullet de la incidencia**, no en una línea aparte. Se coloca **justo después del título del ticket** y **antes de la persona**, como **código inline**:
 
-> **Posible mal escalado:** N tickets. ITSMECOM-XXXX → C-PacmanTags (motivo en una línea). ITSMECOM-YYYY → C-Imagen (motivo). …
+```
+N. <criticidad> <atendido> [ITSMECOM-XXXX](url): <título> `→ C-PacmanTags` · **<Nombre>** · dd/mm — <estado>. <descripción>
+```
 
-Reglas de esa línea:
-- Una entrada por ticket, con la clave, el squad propuesto y **el motivo en una frase** que cite el comentario que lo sostiene.
-- Si el diagnóstico no es concluyente: `→ devolver al equipo de origen`, no a otro squad.
-- **No se marca el ticket en su propia línea** del listado con ningún emoji nuevo: el bullet sigue igual. La propuesta va solo en esta línea agregada, para que el usuario pueda revisarla de un vistazo.
-- Los tickets propuestos para mover **siguen contando como pendientes** hasta que se reasignen de verdad. No se quitan del listado ni se bajan de criticidad.
-- Si no hay ninguno, la línea no aparece.
+- **Solo el código inline se renderiza con fondo gris en Teams**, que es lo que hace de marca visual. `<mark>` y cualquier color de fondo **no funcionan**: Teams los escribe tal cual (comprobado el 09/12/2026). No usar `==texto==` ni HTML con estilo.
+- **Qué se escribe dentro**: la flecha y el destino, corto. `→ C-PacmanTags`, `→ C-Imagen`, `→ C-PacmanGrids`, `→ C-PacmanInsights`. Si el diagnóstico no es concluyente: `→ origen` (devolver al equipo de origen), nunca a otro squad a ciegas.
+- **El motivo no va en la marca**: el código inline debe quedar corto para no romper la lectura de la línea. El porqué se explica al usuario al presentar el informe, fuera del mensaje publicado, o en el resumen del bullet si cabe en una frase.
+- **No se añade ningún emoji nuevo** para esto: los dos primeros emojis siguen siendo criticidad y atención.
+- **El ticket sigue en el listado** como pendiente, con su criticidad y su estado de atención intactos, hasta que se reasigne de verdad.
+- Si no hay ninguno, no se marca nada y el formato queda como siempre.
+- **El código inline se reserva para esta marca.** No se usa para nada más en el mensaje, para que el fondo gris signifique una sola cosa.
 
 ### Si el usuario pide reasignar
 
