@@ -1,0 +1,23 @@
+aicontext/skills/product-forge-incidencias/SKILL.md
+  s_2a4e00cd7da5ba::t_06d7583ac6d63e 206,263
+aicontext/skills/product-forge-incidencias/clasificacion.md
+  s_2a4e00cd7da5ba::t_473ab7aa5114fa 249
+aicontext/skills/product-forge-incidencias/triaje-escalado.md
+  s_2a4e00cd7da5ba::t_da3db4d64c6e25 53-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3f6fe14be2406d153cf72677a95cb7545247e3f7",
+  "prompts": {},
+  "sessions": {
+    "s_2a4e00cd7da5ba": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_df0a40183ffepo7SMjgPkp5Hn2",
+        "model": "inditex/KAIA/deepseek-v4.1-flash_high"
+      },
+      "human_author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}
