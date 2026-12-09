@@ -67,6 +67,12 @@ Cada flujo se ejecuta con su skill, que contiene el procedimiento completo, la o
 - Skill: `/product-forge-revision-prs`. Tres modos independientes: descubrir en Teams los hilos que piden revisión al squad (script, sin subagentes), avisar al squad en SQUAD Product Forge 🛠️ de una PR propia, con enlaces a la PR y al Jira y una explicación funcional (un hilo nuevo, todas las PR juntas), y revisar una PR concreta contra su Jira, la consistencia entre REST Zara (Adapter Zara), REST Brands (Adapter Cadenas) y StoreFront, y entre todas las operaciones de StoreFront que sirven el mismo DTO (p. ej. por ID y por referencia), el rendimiento, la regresión y las instrucciones del repo.
 - Es de solo lectura. Cualquier comentario en GitHub, Jira o Teams (incluido el aviso de una PR propia al squad) exige confirmación explícita previa.
 
+### Refinamiento (transcripción del refi, Jira y resumen en el hilo)
+
+- Disparadores: "resume el refi de hoy", "qué se refinó", "actualiza los Jira con lo del refi", "deja el resumen del refi en el hilo", "transcripción del último refi".
+- Skill: `/product-forge-refinement`. Extrae de la transcripción y del chat del refi las tareas refinadas, las correla con su Jira (ofrece crearlo si no existe), completa su descripción con alcance, acuerdos y criterios de aceptación, fija estado y sprint (por defecto, el siguiente de Products) y publica un resumen breve en el hilo del refinamiento.
+- Editar Jira, cambiar estado o sprint, crear tickets y publicar en Teams exigen confirmación explícita previa.
+
 ### Consultas sobre datos de Pacman Products
 
 - Disparadores: "estructura de un producto", "por qué no es visible el producto X", "qué datos tiene el color/MOCACO", "mapeo con Core", "cómo se calcula la visibilidad", "qué devuelve el endpoint de…", y en general cualquier consulta de datos o de lógica de negocio de Pacman Products.
