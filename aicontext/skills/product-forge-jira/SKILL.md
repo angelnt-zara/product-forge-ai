@@ -37,6 +37,17 @@ Referencia técnica reutilizable para consultar Jira. No contiene criterios de n
 
 Crear, comentar, transicionar o asignar tickets **modifica estado**: solo con petición explícita del usuario y tras su confirmación, mostrando exactamente lo que se va a hacer. Por defecto, todo uso de Jira es de solo lectura. Usa para ello las skills `/jira-pacman`/`/jira-cli`.
 
+### Comentarios internos en ITSMECOM (Jira Service Management)
+
+Solo aplica al proyecto **ITSMECOM**. Un comentario «interno» **no** es una restricción de visibilidad por rol/grupo: el campo `visibility` queda en `null` y es la propiedad de comentario `sd.public.comment = {"internal": true}` la que lo marca. Verificado el 09/12/2026 en ITSMECOM-5972280 (comentario ya marcado a mano en la UI).
+
+- `jira_add_comment` (MCP) solo admite `visibility_type`/`visibility_value` (rol o grupo). Con `role`/`Developers` falló (`commentLevel`: el usuario no es miembro del rol) y no sirve para esto: **no lo uses para comentarios internos**.
+- **Crear ya interno (vía preferente):** API de Service Desk, `POST https://jira.inditex.com/jira/rest/servicedeskapi/request/{CLAVE}/comment` con `{"body": "...", "public": false}` (el cuerpo es texto plano/wiki; autenticación básica con `$itxUser`/`$itxPass`). No probado todavía en escritura.
+- **Alternativa:** publicar con el MCP y marcarlo después con `PUT https://jira.inditex.com/jira/rest/api/2/comment/{ID}/properties/sd.public.comment` y cuerpo `{"internal": true}`. No probado todavía.
+- **Verificar (solo lectura):** `GET .../rest/api/2/issue/{CLAVE}/comment/{ID}?expand=properties` (debe mostrar la propiedad) o `GET .../rest/servicedeskapi/request/{CLAVE}/comment` (campo `public: false`).
+- Es una escritura: pide confirmación con la vista previa del texto, como el resto. Si el usuario no pide expresamente «interno», no lo marques por tu cuenta, y si lo pide, no publiques uno público «para que lo pase él» sin avisarle.
+- Si alguna de las dos rutas de escritura falla o se confirma otra distinta, corrige esta sección.
+
 ### Label del squad al crear tickets
 
 El label del squad Product Forge es siempre `sq#product`. No uses `sq#productforge`, `sq#productForge` ni variantes similares, aunque otras skills (p. ej. `/jira-pacman`) lo mencionen para flujos de roadmap.
