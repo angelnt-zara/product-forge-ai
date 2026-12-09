@@ -71,6 +71,8 @@ Edita el **cuerpo del Jira, no un comentario**, y respeta lo que ya hay (Context
 
 - Lee primero la descripción actual completa y trabaja sobre ella.
 - Formato Wiki Markup con **paneles** (`{panel:title=…}…{panel}`), sin color de fondo, sin `h1.`–`h6.`, una línea en blanco entre paneles (ver `/product-forge-jira`).
+- **Si el Jira ya usa encabezados `h2.`, conviértelos a paneles** (una sección = un panel con su título), conservando el texto original. Es posible leer la descripción en bruto por REST (`curl -H "Authorization: Bearer $ITX_MCP_JIRA_TOKEN" …/rest/api/2/issue/<KEY>?fields=description`) para transformarla con un script y no copiarla a mano.
+- **El equipo suele haber escrito ya la descripción** (contexto, objetivo, criterios). En ese caso añade solo lo que aporta el refi (acuerdos, criterios nuevos) y actualiza las notas que el refi resuelva; no dupliques lo existente.
 - Añade (o amplía) un panel **«Alcance acordado en el refinamiento (dd/mm/aaaa)»** con lo discutido y decidido:
   - Motivación o problema adicional, si aporta.
   - Alcance: qué entra y qué queda explícitamente fuera.
@@ -78,9 +80,12 @@ Edita el **cuerpo del Jira, no un comentario**, y respeta lo que ya hay (Context
   - Debate relevante y decisiones (p. ej. «no se adelanta el rediseño de diseño»).
 - **Omite el reparto de personas** en el Jira si el usuario lo pide. El responsable vive en el campo asignado, no en el texto.
 - Ajusta el panel **«Criterios de finalización»** como **criterios de aceptación**: concretos, verificables y alineados con el alcance acordado (API, frontal, compatibilidad, fuera de alcance). Si ya había una propuesta o decisión (p. ej. «reutilizar los tooltips existentes»), refléjala; sustituye los criterios que ya no apliquen. Cita los sitios concretos donde debe verse reflejada la información.
+- **Temas pendientes:** sácalos a un panel propio **«Pendiente»** (sin color de fondo) y resáltalos en el texto: cada punto en negrita y color ámbar, `* {color:#FFAB00}*Texto del pendiente*{color}`. El wiki de Jira solo colorea el texto (no admite fondo tipo rotulador) y el amarillo puro no se lee sobre blanco. Incluye ahí lo que el refi dejó abierto (scope por recibir, confirmaciones con negocio, dudas de alcance, refinar o estimar después). Si algo se deja deliberadamente como pendiente a petición del usuario, déjalo ahí en vez de decidirlo.
+- **No escribas la estimación en la descripción.** Va solo en el campo de story points (`customfield_10866`); compruébalo y, si falta, actualízalo. Un «estimarla» pendiente sí puede constar en «Pendiente».
 - **Claro y conciso:** lista de viñetas, sin prosa larga. El detalle completo es del Jira.
 - Escribe el texto en un fichero UTF-8 y actualiza con la CLI (el MCP no trata bien Wiki Markup): `python3 -m jira issue update-description --issue PACMAN-NNN --file <fichero>` (requiere VPN y `ITX_MCP_JIRA_TOKEN`; límite 32 767 caracteres). La CLI verifica el resultado.
-- **Antes de escribir, muestra el borrador** al usuario y confirma. No toques título, estimación ni asignación salvo que lo pida.
+- **Antes de escribir, muestra los cambios** al usuario (qué se conserva, qué se añade, qué se sustituye, antes y después) y confirma. Resuelve en esa misma pregunta las dudas de interpretación (nombres de sistemas dudosos por la transcripción, ejemplos dichos como hipótesis).
+- **Si el refi no refinó la tarea** (se dejó para después), añade solo un panel breve de seguimiento y el panel «Pendiente», sin inventar alcance. No toques título, estimación ni asignación salvo que lo pida.
 
 ## Paso 5: estado, sprint y responsable
 
@@ -91,7 +96,7 @@ Estados de PACMAN (transiciones obtenidas con `jira_get_transitions` y aplicadas
 | Refinada y estimada, lista para desarrollar | **Ready to Start** | `121` |
 | Pendiente de refinar (se la lleva alguien a refinar) | **Refinement** | `111` |
 
-- **Sprint por defecto:** las tareas refinadas van al **siguiente sprint de Products** (el sprint en estado FUTURE más próximo de la board de Products, nombre tipo `Products/Wnn/Qn/yy-SPnnn`). Si ya tienen sprint, déjalo y avisa. Localiza el sprint con `jira_search` (JQL con `sprint in futureSprints()` y `labels = "sq#product"`) o con `/jira-cli` (`python3 -m jira sprint overview --sprint-id <id>` para verificarlo) y asígnalo con `python3 -m jira sprint move-to-sprint --sprint-id <id> …` (ID numérico, nunca el nombre). Si hay duda sobre cuál es el siguiente sprint, pregunta.
+- **Sprint por defecto (aplícalo en este paso, no lo dejes sin hacer):** las tareas refinadas van al **siguiente sprint de Products** (el sprint en estado FUTURE más próximo de la board de Products, nombre tipo `Products/Wnn/Qn/yy-SPnnn`). Si ya tienen sprint, déjalo y avisa. Localiza el sprint con `jira_search` (JQL con `sprint in futureSprints()` y `labels = "sq#product"`) o con `/jira-cli` (`python3 -m jira sprint overview --sprint-id <id>` para verificarlo) y asígnalo con `python3 -m jira sprint move-to-sprint --sprint-id <id> …` (ID numérico, nunca el nombre). Si hay duda sobre cuál es el siguiente sprint, pregunta.
 - **Asignación:** respeta el asignado actual. Solo asigna si el usuario lo pide y da el usuario de Jira exacto: la búsqueda de usuarios del MCP puede fallar y los nombres de pila son ambiguos (comprueba el squad en `team.adoc`, sección «ProductForge»; Elias Ferreiro Borreiros se considera siempre miembro). Si el usuario dice «déjalo», no asignes.
 - **Estimación:** si la tarea quedó estimada en la reunión y el Jira no tiene puntos, díselo al usuario. Si la transcripción es ambigua (p. ej. «3 o 5»), no la des por cerrada: pregúntala.
 - Todos estos cambios requieren confirmación previa.
