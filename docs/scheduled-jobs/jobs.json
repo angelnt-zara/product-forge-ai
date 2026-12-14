@@ -1,0 +1,48 @@
+{
+  "$comment": "Definición portable de los jobs programados de Product Forge. El prompt de cada job está en el fichero indicado en promptFile. workdir se resuelve en cada equipo (raíz del runtime 'products' de app-pacman).",
+  "jobs": [
+    {
+      "name": "Temas pendientes Product Forge",
+      "slug": "temas-pendientes-product-forge",
+      "schedule": "30 7 * * *",
+      "scheduleHuman": "Diario a las 07:30",
+      "promptFile": "jobs/temas-pendientes-product-forge/prompt.md",
+      "agent": "product-forge-pana",
+      "model": "github-copilot/gpt-6-luna",
+      "title": "Temas pendientes desde 18/10",
+      "runFormat": "default",
+      "autoApprove": true,
+      "standalone": false,
+      "timeoutSeconds": 1800,
+      "workdir": "<RUNTIME_PRODUCTS>"
+    },
+    {
+      "name": "Resúmenes de refinamientos Product Forge",
+      "slug": "res-menes-de-refinamientos-product-forge",
+      "schedule": "*/15 * * * *",
+      "scheduleHuman": "Cada 15 minutos (el prompt solo actúa entre 10:00 y 13:45 Europe/Madrid)",
+      "promptFile": "jobs/refinamientos-product-forge/prompt.md",
+      "agent": "product-forge-pana",
+      "model": "github-copilot/gpt-6-luna",
+      "title": "Refinamientos Product Forge",
+      "runFormat": "default",
+      "autoApprove": true,
+      "standalone": true,
+      "timeoutSeconds": 3600,
+      "workdir": "<RUNTIME_PRODUCTS>"
+    },
+    {
+      "name": "Revisión automática PR internas Product Forge",
+      "slug": "revisi-n-autom-tica-pr-internas-product-forge",
+      "schedule": "*/10 8,9,10,11,12,13,14,15,16,17,18 * * 1,2,3,4,5",
+      "scheduleHuman": "Cada 10 min, L-V, de 08:00 a 18:50 (el prompt solo actúa hasta las 18:00)",
+      "promptFile": "jobs/revision-pr-internas-product-forge/prompt.md",
+      "agent": "product-forge-pana",
+      "title": "Revisión PR internas Product Forge",
+      "autoApprove": true,
+      "standalone": false,
+      "timeoutSeconds": 540,
+      "workdir": "<RUNTIME_PRODUCTS>"
+    }
+  ]
+}
