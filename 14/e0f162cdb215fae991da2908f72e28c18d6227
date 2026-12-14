@@ -1,0 +1,18 @@
+aicontext/skills/product-forge-revision-prs/SKILL.md
+  h_46798eb9f7d88a 32,37,41-44,48
+aicontext/skills/product-forge-revision-prs/criterios.md
+  h_46798eb9f7d88a 5,81-88
+aicontext/skills/product-forge-revision-prs/scripts/hilos_pr.py
+  h_46798eb9f7d88a 11-12,21,104-109,176-177
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "14e0f162cdb215fae991da2908f72e28c18d6227",
+  "prompts": {},
+  "humans": {
+    "h_46798eb9f7d88a": {
+      "author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}
