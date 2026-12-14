@@ -8,8 +8,8 @@ negocio acordadas:
   1. El hilo menciona a ProductForge / SQUAD Product Forge / PACMAN Contributors
      (en el raíz o en un mensaje del propio autor del hilo).
   2. El hilo enlaza al menos una PR de GitHub que sigue ABIERTA.
-  3. El autor del hilo NO es miembro del squad (team.adoc, sección ProductForge,
-     más Elias Ferreiro Borreiros).
+  3. El autor del hilo no se filtra por defecto. Opcionalmente, --autor-hilo
+     permite incluir solo hilos iniciados por miembros del squad o por externos.
   4. Si TODAS las PR abiertas del hilo están aprobadas (reviewDecision=APPROVED),
      el hilo solo se incluye si nadie del squad ha respondido en él.
   5. Solo cuentan las PR de repos de los que el squad es responsable
@@ -18,6 +18,7 @@ negocio acordadas:
 
 Uso:
     python3 hilos_pr.py <desde_iso> [--salida DIR] [--json] [--todos-los-repos]
+        [--autor-hilo equipo|externo]
 
 Solo lectura. Requiere `az login` (Teams) y `gh auth` (GitHub).
 """
@@ -100,7 +101,12 @@ def main():
     candidatos = []
     for nombre, hilos, _ in canales:
         for h in hilos or []:
-            if h["autor"] == "(bot)" or h.get("autor_raiz_es_squad") or es_squad(h["autor"], squad):
+            if h["autor"] == "(bot)":
+                continue
+            autor_es_squad = h.get("autor_raiz_es_squad") or es_squad(h["autor"], squad)
+            if ARGS.autor_hilo == "equipo" and not autor_es_squad:
+                continue
+            if ARGS.autor_hilo == "externo" and autor_es_squad:
                 continue
             textos = [h["texto_raiz"]] + [r["texto"] for r in h["respuestas"] if r["autor"] == h["autor"]]
             mencion = bool(h.get("menciones_squad")) or any(MENCION.search(t) for t in textos)
@@ -167,5 +173,7 @@ if __name__ == "__main__":
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--todos-los-repos", action="store_true",
                     help="no filtrar por REPOS_PROPIOS (incluye PR de repos de otros squads)")
+    ap.add_argument("--autor-hilo", choices=("equipo", "externo"),
+                    help="filtra por autor del hilo de Teams; por defecto incluye ambos")
     ARGS = ap.parse_args()
     main()

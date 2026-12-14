@@ -29,22 +29,23 @@ Skills de apoyo: `/product-forge-teams` (lectura de canales), `/product-forge-gi
 Un único comando, sin subagentes ni extractores a mano. Lee SOLO tres canales (SQUAD Product Forge, PRs y PACMAN Contributors) y aplica las reglas acordadas con el usuario:
 
 ```bash
-python3 .opencode/skills/product-forge-revision-prs/scripts/hilos_pr.py <desde_iso> [--salida DIR] [--json]
+python3 .opencode/skills/product-forge-revision-prs/scripts/hilos_pr.py <desde_iso> [--salida DIR] [--json] [--autor-hilo {equipo,externo}]
 ```
 
 Ejecútalo desde el directorio de trabajo del agente, el que contiene `.opencode/` (p. ej. `runtimes/products`; no desde la raíz de `app-pacman`, donde `python3 -m teams` no encuentra el paquete) y con `PYTHONPATH="$PWD/.opencode/skills/_shared/scripts"` si invocas el CLI `teams` directamente, y con `az login` y `gh auth` activos. Si el usuario no da rango, usa **45 días** hacia atrás y dilo. Tarda ~20 s.
 
-Un hilo entra en la lista si cumple las cinco condiciones:
+Un hilo entra en la lista si cumple las condiciones funcionales siguientes. Por defecto se incluyen tanto los hilos iniciados por miembros del squad como los iniciados por personas externas; el autor del hilo no es un filtro implícito:
 
 1. **Mención:** menciona a ProductForge, SQUAD Product Forge o PACMAN Contributors, en el raíz o en un mensaje del propio autor del hilo. «PACMAN Contributors» cuenta aunque no pida la revisión de forma explícita.
 2. **PR abierta:** enlaza al menos una PR de GitHub en estado `OPEN`.
-3. **Autor externo:** el autor del hilo no es del squad. La lista sale de `team.adoc` (sección ProductForge) más Elias Ferreiro Borreiros; nunca de la etiqueta de Teams.
-4. **PR aprobada:** si **todas** las PR abiertas del hilo están `APPROVED`, solo se incluye si **nadie del squad ha respondido** en el hilo (se evalúa sobre el hilo completo, no por PR). Los hilos descartados por esta regla salen aparte.
-5. **Repo propio:** solo se consideran las PR de repos de los que el squad es responsable: `mic-productstorefront`, `app-ecommhub`, `app-pacman` y `mic-pacmanproducts` (constante `REPOS_PROPIOS` del script). Las PR de otros repos (p. ej. `mic-gridstorefront`) no son responsabilidad del squad y se ignoran; no las revises ni las ofrezcas. Para listarlas igualmente, usa `--todos-los-repos`.
+3. **PR aprobada:** si **todas** las PR abiertas del hilo están `APPROVED`, solo se incluye si **nadie del squad ha respondido** en el hilo (se evalúa sobre el hilo completo, no por PR). Los hilos descartados por esta regla salen aparte.
+4. **Repo propio:** solo se consideran las PR de repos de los que el squad es responsable: `mic-productstorefront`, `app-ecommhub`, `app-pacman` y `mic-pacmanproducts` (constante `REPOS_PROPIOS` del script). Las PR de otros repos (p. ej. `mic-gridstorefront`) no son responsabilidad del squad y se ignoran; no las revises ni las ofrezcas. Para listarlas igualmente, usa `--todos-los-repos`.
+
+El filtro opcional `--autor-hilo equipo` o `--autor-hilo externo` restringe por quién inició el hilo de Teams, no por quién abrió la PR en GitHub. Sin ese argumento se muestran ambos tipos. Si el usuario pide «solo internas» o «solo colaboraciones», confirma/explica que esta clasificación se basa en el autor del hilo, que puede diferir del autor de la PR.
 
 Quedan fuera los hilos que piden revisión sin mencionar al squad (p. ej. un «CC: Grids»). Si el usuario los quiere ver, indícalo como «casi cumplen» con su motivo, sin incluirlos en la lista principal.
 
-**Fuente y definición de «pendiente».** La fuente de los pendientes es Teams, no GitHub: no listes PR abiertas del squad sacadas directamente de GitHub como si fueran peticiones de revisión (solo úsalo para consultar el estado de una PR ya localizada en un hilo). Si el usuario pide «los pendientes» sin matizar, fija al empezar la definición y úsala igual en cada recálculo de la sesión: PR abierta y no borrador, de un repo propio, sin review del usuario y sin aprobación, en hilos de los tres canales (con o sin mención al squad, según lo que pida) y de autor del squad o externo según lo que pida. Si alguna parte es ambigua, pregúntala una vez con `question`.
+**Fuente y definición de «pendiente».** La fuente de los pendientes es Teams, no GitHub: no listes PR abiertas del squad sacadas directamente de GitHub como si fueran peticiones de revisión (solo úsalo para consultar el estado de una PR ya localizada en un hilo). Si el usuario pide «los pendientes» sin matizar, fija al empezar la definición y úsala igual en cada recálculo de la sesión: PR abierta y no borrador, de un repo propio, sin review del usuario y sin aprobación, en hilos de los tres canales (con o sin mención al squad, según lo que pida) y, por defecto, tanto de autor del squad como externo. Aplica `--autor-hilo` solo si pide filtrar por el autor del hilo. Si alguna parte es ambigua, pregúntala una vez con `question`.
 
 Presenta cada hilo con el canal, autor, fecha (Europe/Madrid), nº de respuestas, enlace al hilo y las PR abiertas con su `reviewDecision`. Los enlaces van como URL completa en su propia línea. Muestra las `limitaciones` que devuelva el script (canales o PR no leídos): un fallo de lectura nunca equivale a «sin hilos».
 

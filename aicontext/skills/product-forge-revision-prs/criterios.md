@@ -2,7 +2,7 @@
 
 Checklist que usa el agente al revisar. Se organiza en **dos grandes bloques**, y los puntos de cada uno son también la estructura del informe y de los comentarios publicados:
 
-- **A. Criterios comunes** (aplican a cualquier repo): A1 Alcance funcional, A2 Respeto del contrato y A3 Regresión.
+- **A. Criterios comunes** (aplican a cualquier repo): A1 Alcance funcional, A2 Respeto del contrato, A3 Regresión y A4 Revisión automática y comentarios pendientes.
 - **B. Criterios específicos por repo**: solo se aplican los del repo de la PR (ver los apartados B1, B2…).
 
 Además, **Instrucciones del repo** (`AGENTS.md`, `copilot-instructions`) se comprueba siempre. La profundidad de cada punto se ajusta al riesgo de la PR (PR de documentación o de tests: bastan A1 e Instrucciones del repo). Un punto sin hallazgos se resume en una línea («sin hallazgos») y no se desarrolla.
@@ -77,6 +77,14 @@ Para cada cambio sensible, revisa si existe y si es necesario:
 Si tras el análisis no hay riesgo, dilo y di qué has comprobado (p. ej. «el diff solo añade; las únicas líneas eliminadas son …»). Reserva las preguntas al autor para lo que no se pueda deducir del código.
 
 Propón tests concretos, con el escenario y la API en que faltan, ordenados por prioridad. No los escribas salvo petición.
+
+## A4. Revisión automática y comentarios pendientes
+
+- Comprueba que la PR tiene una revisión automática de **GitHub Copilot** efectivamente enviada; una solicitud de revisión, un check de CI o una review de otra automatización no cuentan como revisión completada.
+- Si no existe una review enviada por Copilot, indícalo expresamente en el informe. Si no se puede verificar por permisos o limitaciones de GitHub, marca el punto como ❓, no como cumplido.
+- Comprueba los hilos de comentarios de revisión de la PR y señala cuáles siguen sin resolver, indicando autor y resumen/enlace del comentario cuando esté disponible. Distingue comentarios obsoletos o ya resueltos de los que siguen abiertos.
+- La ausencia de revisión automática o los comentarios de Copilot sin resolver se reportan como estado pendiente; no los presentes por sí solos como defectos funcionales del código. Si un comentario apunta a un posible defecto, verifica el hallazgo en el código y aplica la severidad correspondiente en A1/A3 o en el criterio específico.
+- Incluye el resultado de A4 en el informe aunque no haya hallazgos: revisión de Copilot enviada y sin comentarios pendientes, o el estado concreto que corresponda.
 
 # B. Criterios específicos por repo
 
