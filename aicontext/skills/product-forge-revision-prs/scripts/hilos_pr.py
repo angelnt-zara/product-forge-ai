@@ -5,14 +5,14 @@ Lee SOLO tres canales (SQUAD Product Forge, PRs, PACMAN Contributors) con
 `product-forge-incidencias/scripts/extract_channel.py` y aplica las reglas de
 negocio acordadas:
 
-  1. El hilo menciona a ProductForge / SQUAD Product Forge / PACMAN Contributors
-     (en el raíz o en un mensaje del propio autor del hilo).
-  2. El hilo enlaza al menos una PR de GitHub que sigue ABIERTA.
+  1. El hilo enlaza al menos una PR abierta de un repositorio propio. No se
+     exige una mención textual al squad: basta con que esté en un canal del
+     alcance.
+  2. Se incluyen PR en borrador y aprobadas, y aunque el squad ya haya
+     respondido: la notificación del canal basta para echarles un ojo.
   3. El autor del hilo no se filtra por defecto. Opcionalmente, --autor-hilo
      permite incluir solo hilos iniciados por miembros del squad o por externos.
-  4. Si TODAS las PR abiertas del hilo están aprobadas (reviewDecision=APPROVED),
-     el hilo solo se incluye si nadie del squad ha respondido en él.
-  5. Solo cuentan las PR de repos de los que el squad es responsable
+  4. Solo cuentan las PR de repos de los que el squad es responsable
      (REPOS_PROPIOS). Las de otros repos (p. ej. mic-gridstorefront) se ignoran,
      salvo con --todos-los-repos.
 
@@ -45,7 +45,6 @@ CANALES = [
 EXTRA_SQUAD = ["Elias Ferreiro Borreiros"]
 # Repos de los que el squad es responsable y en los que debe revisar PR.
 REPOS_PROPIOS = {"mic-productstorefront", "app-ecommhub", "app-pacman", "mic-pacmanproducts"}
-MENCION = re.compile(r"product\s*forge|pacman contributors", re.I)
 PR_URL = re.compile(r"https://github\.com/inditex/([\w.-]+)/pull/(\d+)")
 
 
@@ -108,13 +107,11 @@ def main():
                 continue
             if ARGS.autor_hilo == "externo" and autor_es_squad:
                 continue
-            textos = [h["texto_raiz"]] + [r["texto"] for r in h["respuestas"] if r["autor"] == h["autor"]]
-            mencion = bool(h.get("menciones_squad")) or any(MENCION.search(t) for t in textos)
             todo = h["texto_raiz"] + " ".join(r["texto"] for r in h["respuestas"])
             prs = sorted(set(PR_URL.findall(todo)))
             if not ARGS.todos_los_repos:
                 prs = [(r, n) for r, n in prs if r in REPOS_PROPIOS]
-            if mencion and prs:
+            if prs:
                 candidatos.append((nombre, h, prs))
 
     pares = sorted({p for _, _, prs in candidatos for p in prs})
@@ -131,18 +128,13 @@ def main():
         if not abiertas:
             continue
         resp_squad = [r["autor"] for r in h["respuestas"] if es_squad(r["autor"], squad)]
-        todas_aprobadas = all(p["reviewDecision"] == "APPROVED" for p in abiertas)
         item = {"canal": canal, "id": h["id"], "url": h["webUrl"], "fecha": h["fecha"], "autor": h["autor"],
                 "pr_abiertas": [{"url": p["url"], "titulo": p["title"], "autor_gh": p["autor_gh"],
                                  "borrador": p["isDraft"], "review": p["reviewDecision"]} for p in abiertas],
                 "respuestas": h["n_respuestas"], "respuestas_squad": resp_squad,
                 "ultima_actividad": h.get("ultima_actividad"),
                 "texto": h["texto_raiz"][:400]}
-        if todas_aprobadas and resp_squad:
-            item["motivo_descarte"] = "PR aprobadas y el squad ya respondió en el hilo"
-            descartados.append(item)
-        else:
-            salida.append(item)
+        salida.append(item)
 
     res = {"desde": ARGS.desde, "squad": squad_nombres, "hilos": salida, "descartados": descartados,
            "limitaciones": limitaciones}
@@ -158,10 +150,6 @@ def main():
               f"({len(i['respuestas_squad'])} del squad)\n  {i['url']}")
         for p in i["pr_abiertas"]:
             print(f"  PR {p['url']} · {p['review'] or 'sin revisión'}{' · borrador' if p['borrador'] else ''} · {p['autor_gh']}")
-    if descartados:
-        print(f"\n# Descartados por regla de aprobación+respuesta: {len(descartados)}")
-        for i in descartados:
-            print(f"- {i['autor']} · {i['url']}")
     for l in limitaciones:
         print(f"LIMITACIÓN: {l}")
 
