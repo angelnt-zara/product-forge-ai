@@ -1,0 +1,22 @@
+docs/scheduled-jobs/README.md
+  h_46798eb9f7d88a 1-86
+docs/scheduled-jobs/jobs.json
+  h_46798eb9f7d88a 1-48
+docs/scheduled-jobs/jobs/refinamientos-product-forge/prompt.md
+  h_46798eb9f7d88a 1-29
+docs/scheduled-jobs/jobs/revision-pr-internas-product-forge/prompt.md
+  h_46798eb9f7d88a 1-36
+docs/scheduled-jobs/jobs/temas-pendientes-product-forge/prompt.md
+  h_46798eb9f7d88a 1-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "7eb2a56decde88a6d80c00b7cb894cfea5896ff9",
+  "prompts": {},
+  "humans": {
+    "h_46798eb9f7d88a": {
+      "author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}
