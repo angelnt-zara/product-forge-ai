@@ -1,11 +1,15 @@
 # Criterios de revisión de PR (modo B)
 
-Checklist que usa el agente al revisar. Se organiza en **dos grandes bloques**, y los puntos de cada uno son también la estructura del informe y de los comentarios publicados:
+Checklist que usa el agente al revisar. Se organiza en **dos grandes bloques**. La lista vigente de puntos aplicables y su orden se definen aquí; los flujos manuales y automatizados deben delegar en este fichero, sin mantener copias de la lista en sus prompts.
 
 - **A. Criterios comunes** (aplican a cualquier repo): A1 Alcance funcional, A2 Respeto del contrato, A3 Regresión y A4 Revisión automática y comentarios pendientes.
 - **B. Criterios específicos por repo**: solo se aplican los del repo de la PR (ver los apartados B1, B2…).
 
 Además, **Instrucciones del repo** (`AGENTS.md`, `copilot-instructions`) se comprueba siempre. La profundidad de cada punto se ajusta al riesgo de la PR (PR de documentación o de tests: bastan A1 e Instrucciones del repo). Un punto sin hallazgos se resume en una línea («sin hallazgos») y no se desarrolla.
+
+## Alcance del análisis
+
+En cada revisión y re-revisión analiza **todos los criterios aplicables** de este fichero con la evidencia actual. La comparación con revisiones anteriores nunca reduce el análisis: solo determina qué parte de sus resultados se presenta al autor de la PR. La política de selección y presentación de ese delta está definida en la sección «Informe» de `SKILL.md`.
 
 # A. Criterios comunes
 
@@ -66,7 +70,7 @@ Para cada cambio sensible, revisa si existe y si es necesario:
 - Validación fuera del CI pendiente (Stage, PREINT, caso real): señálala y di quién y cuándo debe hacerla.
 - Cobertura o mutación no ejecutadas (p. ej. PIT omitido): decláralo.
 
-**Re-revisión:** comprueba siempre en el código del último commit que lo corregido está realmente corregido (diff desde tu revisión anterior) y revisa lo que el cambio pueda haber afectado. Cierra explícitamente los comentarios atendidos.
+**Re-revisión:** comprueba siempre en el código del último commit que lo corregido está realmente corregido (diff desde tu revisión anterior) y revisa lo que el cambio pueda haber afectado. Cierra explícitamente los comentarios atendidos. La presentación de los cambios y resoluciones sigue la regla de delta de `SKILL.md`.
 
 **Análisis de riesgo (lo hace el revisor, no el autor):** no traslades al autor lo que puedes averiguar leyendo el diff y el clon. Si dudas de si un cambio en una clase es intencionado, haz el análisis de impacto extremo a extremo (todos sus llamadores y consumidores hasta la respuesta final, qué cambia y para quién) y presenta el resultado; pregunta solo lo que ese análisis no pueda responder. Busca activamente qué comportamiento existente cambia:
 - Se elimina, renombra o modifica una respuesta, un campo, un valor, un código de error o un evento que ya existe, o cambia su obligatoriedad o semántica.
@@ -84,7 +88,6 @@ Propón tests concretos, con el escenario y la API en que faltan, ordenados por 
 - Si no existe una review enviada por Copilot, indícalo expresamente en el informe. Si no se puede verificar por permisos o limitaciones de GitHub, marca el punto como ❓, no como cumplido.
 - Comprueba los hilos de comentarios de revisión de la PR y señala cuáles siguen sin resolver, indicando autor y resumen/enlace del comentario cuando esté disponible. Distingue comentarios obsoletos o ya resueltos de los que siguen abiertos.
 - La ausencia de revisión automática o los comentarios de Copilot sin resolver se reportan como estado pendiente; no los presentes por sí solos como defectos funcionales del código. Si un comentario apunta a un posible defecto, verifica el hallazgo en el código y aplica la severidad correspondiente en A1/A3 o en el criterio específico.
-- Incluye el resultado de A4 en el informe aunque no haya hallazgos: revisión de Copilot enviada y sin comentarios pendientes, o el estado concreto que corresponda.
 
 # B. Criterios específicos por repo
 

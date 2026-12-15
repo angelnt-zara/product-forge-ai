@@ -76,14 +76,14 @@ Con el MCP de Jira (skill `/product-forge-jira`): `jira_get_issue` **y** `jira_g
 
 ### 3. Revisar
 
-Aplica los criterios comunes (A) y los específicos del repo de la PR (B), más «Instrucciones del repo», de [criterios.md](criterios.md), con la profundidad que indica según el riesgo de la PR. Reglas generales:
+Analiza todos los criterios comunes y los específicos del repo de la PR, más «Instrucciones del repo», definidos en [criterios.md](criterios.md), con la profundidad que indica según el riesgo de la PR. Ese fichero es la fuente única de qué revisar; la regla de delta de presentación se define en esta skill. No mantengas listas paralelas en el prompt o en el mensaje. Reglas generales:
 
 - Basa cada hallazgo en el diff, el código del clon, los contratos, las pruebas o la configuración. Cita fichero o clase.
 - **Analiza tú antes de preguntar:** lo que se pueda deducir leyendo el diff y el clon (qué cambia, qué se elimina o modifica, de dónde salen los datos, qué volumen) lo resuelves tú. Las preguntas al autor son solo para lo que el código no puede responder.
 - **Duda de intención = análisis de impacto extremo a extremo.** Si no tienes claro si un cambio en una clase es intencionado, no preguntes al autor qué efectos tiene: averígualo. Parte de la clase cambiada y rastrea en el clon todos sus llamadores y consumidores hasta el resultado final (casos de uso, controladores y APIs que la usan, mappers, eventos, cachés, configuración que la activa), qué comportamiento existente cambia y para quién. Presenta el resultado como contexto de afectación («esta clase la usan A, B y C; el cambio altera X en B»). Solo pregunta al autor lo que ese análisis no pueda responder, y dilo.
 - **Verifica antes de publicar un hallazgo.** Todo 🟡 o 🔴 que dependa de algo externo al diff (configuración efectiva, datos, otro servicio, traducciones, otra API) se investiga a fondo **antes** de publicarlo, no después con una enmienda. La **configuración efectiva** no es solo la del repo (`paas/`): en ConfigNow puede haber valores que la sobrescriban; consúltalos si tienes acceso. Si tras investigar sigue sin poderse comprobar, publícalo como pregunta o ❓, nunca como hallazgo.
 - **Conserva la decisión explícita del equipo.** Si el usuario te da contexto de negocio (p. ej. «los textos dependen de L10N y se asume que existen»), úsalo como criterio y no lo vuelvas a señalar como riesgo.
-- **Re-revisiones:** cuando el autor responde «corregido», compruébalo siempre en el código del último commit (diff desde tu revisión anterior), no te fíes de la respuesta; cierra explícitamente cada comentario atendido y revisa de nuevo lo que el cambio pueda haber afectado.
+- **Re-revisiones:** cuando el autor responde «corregido», compruébalo siempre en el código actual (diff desde tu revisión anterior), no te fíes de la respuesta; cierra explícitamente cada comentario atendido y revisa de nuevo lo que el cambio pueda haber afectado. Analiza todos los criterios aplicables; aplica el delta solo al presentar el informe al autor, según la regla de esta skill.
 - **Decisiones funcionales:** si falta contexto para decidir entre dos comportamientos, no le pidas al usuario que decida a ciegas: presenta las opciones con sus consecuencias y una recomendación, y deja anotada la decisión que se tome en el Jira o en el hilo (a petición del usuario).
 - Si no se puede confirmar la intención del autor, formula **pregunta o riesgo potencial**, no defecto demostrado. Es lo que piden las `copilot-instructions` del repo.
 - Prioriza los incumplimientos de arquitectura y de `AGENTS.md`. Los de estilo, solo si tienen impacto.
@@ -92,10 +92,22 @@ Aplica los criterios comunes (A) y los específicos del repo de la PR (B), más 
 
 ### 4. Informe
 
-**Breve por defecto** y organizado por los bloques de [criterios.md](criterios.md). Máximo ~15 líneas en la respuesta inicial; el detalle (tablas, trazas de mapeo) solo si el usuario lo pide. Un hallazgo por viñeta, con fichero o clase.
+**Breve por defecto** y organizado por los bloques aplicables de [criterios.md](criterios.md). Máximo ~15 líneas en la respuesta inicial; el detalle (tablas, trazas de mapeo) solo si el usuario lo pide. Un hallazgo por viñeta, con fichero o clase.
+
+#### Delta al presentar el informe al autor
+
+El delta es una regla de **presentación**, no de análisis: en cada ejecución analiza y conserva el estado actual de todos los criterios aplicables. Solo filtra qué resultados se repiten en el informe dirigido al autor de la PR (resumen de Teams y, cuando corresponda, el contenido de la review de GitHub).
+
+- En la primera revisión, presenta todos los criterios aplicables, en el orden de `criterios.md`.
+- En una re-revisión, compara el análisis interno completo actual con el último análisis completo de IA de esa PR en el hilo de Teams donde se notificó. Ignora respuestas humanas y mensajes de IA que solo actualicen revisiones automáticas o comentarios pendientes; no sustituyen la línea base de criterios.
+- Considera ✅/🟢 como verdes y 🟡/🔴/❓/❌ como no verdes. Presenta los criterios que estaban no verdes (también si siguen así; si pasan a verde, indícalos una sola vez como resueltos), los que pasan de verde a no verde, los nuevos o recién aplicables y los verdes cuya evidencia haya cambiado materialmente de forma relevante.
+- Omite los criterios que estaban verdes y siguen verdes sin cambios materiales. Si un criterio permanece no verde, resume su estado actual sin copiar toda la explicación anterior.
+- Guarda el resultado interno completo y los estados de todos los criterios, incluidos los omitidos del informe. Registra el ID del último mensaje de análisis completo usado como referencia y el del mensaje que contiene el análisis actual. Un informe diferencial se basa en un análisis completo y pasa a ser la nueva línea base; los mensajes que solo actualizan aspectos de revisión automática no lo hacen.
+- Si no se puede recuperar con seguridad el análisis anterior o identificar sus estados, indícalo como limitación, realiza igualmente el análisis completo y presenta los resultados actuales sin afirmar una comparación fiable ni inventar estados previos.
+- Esta regla es idéntica en la ejecución manual y la automatizada; el prompt del cron no debe duplicarla ni enumerar criterios.
 
 1. **Cabecera:** PR, autor, estado, Jira y veredicto (aprobable / aprobable con comentarios / cambios necesarios), en 2-3 líneas.
-2. **Una línea por punto** (A1, A2, A3, el B que toque e Instrucciones del repo), en el orden de `criterios.md`, con su estado (✅ sin hallazgos / 🟡 / 🔴 / ❓) y, solo si los hay, sus hallazgos.
+2. **Criterios:** en la primera revisión, una línea por cada criterio aplicable, en el orden de `criterios.md`, con su estado (✅ sin hallazgos / 🟡 / 🔴 / ❓) y, solo si los hay, sus hallazgos. En una re-revisión, presenta únicamente los criterios que el delta de esta sección indica; no repitas estados verdes estables.
 3. **Preguntas al autor** (las que cambian el veredicto), con severidad 🔴 / 🟡 / 🟢 según `criterios.md`.
 4. **Limitaciones** (lo no verificado: build, tests, ConfigNow, Jira sin acceso).
 
