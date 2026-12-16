@@ -1,0 +1,21 @@
+aicontext/agents/product-forge-pana.md
+  s_79163b83aca964::t_ec482bb41b7993 73,90
+aicontext/skills/product-forge-refinement/SKILL.md
+  s_79163b83aca964::t_81ff1679fd194c 8,10,20-22,31,37,56,62-63,69-70,91,103,105-106,119,143
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "6453166e0a8ff794d8718059cab03dfa8a1e426d",
+  "prompts": {},
+  "sessions": {
+    "s_79163b83aca964": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d81b6eb71ffe77P1x8KOvJ4M0p",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}
