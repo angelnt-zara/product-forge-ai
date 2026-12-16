@@ -9,7 +9,7 @@ A cada hilo o ticket se le asigna: criticidad, estado de atención, si es inform
 - Lista de miembros de ProductForge (de `team.adoc`, más Elias Ferreiro Borreiros).
 - Datos devueltos por los extractores, sin resumir ni recortar: hilos de Teams con respuestas y estado de las PR, y tickets ITSMECOM con comentarios.
 
-Si falta información para decidir con rigor (no queda claro si la última respuesta del squad es concreta, si un ticket sigue vigente, si un hilo cita un ticket que no vino en la lista de abiertos…), **no la inventes**: pídesela al extractor correspondiente reutilizando su sesión. Si tras ello persiste una duda material, pregunta al usuario con `question`.
+Si falta información para decidir con rigor (no queda claro si la última respuesta del squad es concreta, si un ticket sigue vigente, si un hilo cita un ticket que no vino en la lista de abiertos…), **no la inventes**: pídesela al extractor correspondiente reutilizando su sesión. Si tras consultar las fuentes disponibles persiste una duda material, aplica «Dudas no resueltas»: anótala en el bullet correspondiente o, si no hay bloque defendible, en la sección final «Clasificación no concluyente / pendientes de verificar». El modo predeterminado es no interactivo; pregunta con `question` solo si el prompt pide expresamente preguntas o modo interactivo.
 
 **Lectura fallida ≠ sin respuestas:** si un extractor informa de que no pudo leer las respuestas de un hilo (error, 404, formato inesperado), no aceptes `respuestas: []`. Devuélvele la petición para que reintente y no clasifiques ese hilo hasta tener las respuestas. Si el reintento también falla, márcalo como «no verificable» y muéstralo como limitación, nunca como 🫥 por defecto.
 
@@ -28,7 +28,7 @@ Si **ninguna** se cumple, el hilo **se omite** como ajeno (motivo «sin mención
 >
 > El extractor marca estos casos con `reclama_a_otro = true` y los campos `autor_raiz_es_squad` y `menciones_otras`; el índice los muestra como `[raizAUTOR, otro=Grids, RECLAMA_A_OTRO]`. Si `reclama_a_otro` es cierto, se omite como ✅ con motivo «causa fuera de Pacman, reclamada por el squad», sin valorar criticidad.
 
-- **Los hilos sin mención no se tiran en silencio.** Si un hilo de este canal no cumple la relevancia estricta, no se descarta sin más: se cuenta en la línea final de «Omitidos» y, si el título sugiere que podría ser de Producto/Storefront, se pregunta al usuario (ver «Dudas razonables: pregunta con enlace»).
+- **Los hilos sin mención no se tiran en silencio.** Si un hilo de este canal no cumple la relevancia estricta, no se descarta sin más: se cuenta en «Omitidos» y, si el título sugiere que podría ser de Producto/Storefront, se anota al final como no concluyente con el enlace. No se cuenta como clasificado si no hay evidencia suficiente de relevancia. Pregunta solo en modo interactivo explícitamente solicitado.
 
 - **Excepción que prevalece**: que un miembro del squad participe **no** convierte en pendiente un hilo cuya causa está fuera y en el que el squad solo reclama revisión a otro equipo. Se aplica entonces la regla de «Hilos cuya causa está fuera de Pacman/Storefront», incluido el subcaso del hilo abierto por un miembro del squad para pedir a otro squad que revise lo suyo: **✅ omitido**, nunca pendiente.
 - **Cuidado con los hilos transversales**: en Incidencias 🐞 es habitual que el raíz lo abra una persona de Cross con varios squads en su ámbito (p. ej. PM Vertical Comercial) y que el asunto acabe en Tágticos, Grids o MenuDelux. Si nadie de ProductForge intervino y el contenido no pide nada sobre Producto/Storefront, el hilo es ajeno aunque su autor figure en `team.adoc` en otra sección.
@@ -51,11 +51,11 @@ El extractor aplica ahora una decisión de **tres estados** (`destinatario_canal
 |---|---|---|
 | **mantener** | El hilo menciona al squad, o un miembro de ProductForge participa | Se clasifica normal. **Esta condición prevalece siempre** |
 | **excluir** | Sin mención ni participación, y el raíz se dirige a otro squad de PACMAN (`pacman menú`, `menú pacman`, `menudelux`, `gridsf`, `comercialgrids`, `comercialparrillas`, `navigasf`, `tágticos`, `searchsf`…) o el hilo dice «Storefront <equipo ajeno>» | Omitir como ajeno, citando el squad real |
-| **preguntar** | Sin mención, sin participación y sin destinatario identificable | **Preguntar al usuario con el enlace completo**, nunca decidir en solitario |
+| **preguntar** | Sin mención, sin participación y sin destinatario identificable | En modo predeterminado, añadir al final como no concluyente, con enlace y motivo. En modo interactivo solicitado, consultar al usuario. |
 
 - **La participación prevalece sobre todo lo demás.** Hay hilos reales que solo se salvan por ahí: «STOREFRONT // Medidas Extra - detail» no menciona al squad, pero responde Adrián Rábade (PACMAN-35944). Sin esta salvaguarda se perdería.
 - **El patrón exige el sintagma pegado** «Storefront <equipo>», nunca la palabra suelta. Medido: aceptar `\bgrids\b` suelto se comía dos hilos reales de Producto («extra-detail by reference», «Productos con nombres diferentes en storefront»), porque en hilos de Producto se habla de grids constantemente.
-- **Los «preguntar» no se excluyen ni se dan por pendientes**: van a `excluidos` con `dudoso: true` y el informe los consulta con `question`. Es la política acordada el 09/11/2026: ante la duda, pregunta con enlace.
+- **Los «preguntar» no se excluyen ni se dan por pendientes por defecto**: van a `excluidos` con `dudoso: true`. En el modo no interactivo, anótalos en «Clasificación no concluyente / pendientes de verificar» con el enlace y explica que faltan señales para determinar el destinatario. En modo interactivo solicitado, se pueden consultar con `question`.
 - **La URL no basta para decidir.** Un listado de categoría (`/category/{id}/product?...`) sigue pasando el filtro de URL porque estrecharlo rompía casos legítimos; el destinatario es quien descarta el hilo.
 - **No se usan etiquetas** de Jira ni de Teams para decidir, ni siquiera cuando aciertan (`C-PacmanGrids` en ITSMECOM-5892704 y ITSMECOM-5898095). La regla del flujo es que un caso se decide por estado y equipo asignado; aquí, por a quién se dirige el hilo.
 
@@ -84,54 +84,51 @@ Si el **último** mensaje del hilo es de un miembro de ProductForge y contiene u
   - explica cómo hacer lo que se pedía («para publicar el producto, entra en la app y hazlo desde ahí»).
 
   En ambos casos el squad **ya hizo su trabajo**: lo que queda es que el solicitante lo pruebe o confirme, y eso no es una petición viva hacia nosotros. El hilo es ✅ y el resumen recoge la respuesta. Casos reales (01/12/2026): «Storefront vs itxrest, `optional` en productos con isCustomizable» (Ángel localizó el campo en `features/customization`) y «ZH ES PREINT, tarjetas regalo» (Ángel explicó cómo publicar el producto y Edson había pedido el milestone). **Solo vuelve a pendiente** si el solicitante responde con una petición expresa nueva al squad o si contradice la respuesta; un «gracias», un «lo probamos» o el silencio no lo reabren.
-- Sí sigue pendiente si la pregunta del squad **es necesaria para poder avanzar nosotros** (falta un dato para reproducir o corregir: «¿podéis pasarme un ejemplo?») y el solicitante no ha respondido: ahí también la pelota está fuera, pero no se ha dado respuesta de fondo; no se marca ✅ y, si hay duda de cuál de los dos casos es, va al control de dudas.
+- Sí sigue pendiente si la pregunta del squad **es necesaria para poder avanzar nosotros** (falta un dato para reproducir o corregir: «¿podéis pasarme un ejemplo?») y el solicitante no ha respondido: ahí también la pelota está fuera, pero no se ha dado respuesta de fondo; no se marca ✅ y, si hay duda entre este caso y una respuesta ya completa, anota la incertidumbre conforme a «Dudas no resueltas».
 - Caso real: «Errores 5xx y 4xx en Irlanda OY». Último mensaje de Neto: «Ya quedó desplegado en PRO. En la próxima prueba lo deberíamos ver reflejado». Se publicó como 🔴 pendiente en dos informes seguidos.
 
-## Control de dudas obligatorio (puerta antes de presentar o publicar)
+## Dudas no resueltas (modo no interactivo predeterminado)
 
-Preguntar ante la duda **no es opcional ni queda a criterio del momento**. Tras clasificar y **antes** de mostrar el informe o de redactar cualquier borrador de publicación, recorre todos los elementos y construye la lista de dudas. Es una **puerta**: sin ella resuelta no se presenta ni se publica nada.
+El modo predeterminado es **no interactivo**: no llames a `question` ni bloquees la presentación o publicación del informe por una clasificación dudosa. Antes de cerrar el informe, revisa todos los elementos para que la incertidumbre no se convierta en una afirmación ni desaparezca del resultado.
 
-Un elemento es dudoso, y por tanto se pregunta, si se cumple **al menos una**:
+Un elemento requiere una advertencia de incertidumbre si se cumple **al menos una**:
 
 1. La última aportación del squad es un **diagnóstico o una conclusión sin acción terminada** («no se reproduce», «creo que es de X», «funciona por nuestro lado», «no lo vemos») y nadie del solicitante ha confirmado ni cerrado. No es un cierre ✅ ni una petición viva clara.
 2. Dos reglas apuntan a resultados distintos (p. ej. «respuesta concreta del squad» vs. «sigue abierto el ticket»), o hay que aplicar «en caso de duda» para decidir.
 3. No queda claro si el último mensaje ajeno **reabre** o solo **acusa recibo**.
-4. La pelota parece estar en otro equipo pero no hay ubicación cerrada ni petición explícita hacia Pacman/Storefront. **No es duda si la respuesta del squad ya contesta la consulta** (ver «Respuesta del squad que contesta la consulta ⇒ ✅»): eso se resuelve ✅ sin preguntar.
+4. La pelota parece estar en otro equipo pero no hay ubicación cerrada ni petición explícita hacia Pacman/Storefront. **No es duda si la respuesta del squad ya contesta la consulta** (ver «Respuesta del squad que contesta la consulta ⇒ ✅»): eso se resuelve ✅ según la regla existente.
 5. El resumen de estado que escribirías **no se sostiene con una frase concreta** del hilo (si tienes que suavizarlo con «seguimos revisando» u otra fórmula genérica, es señal de duda).
 6. Un hilo `dudoso: true` o excluido por relevancia cuyo asunto podría ser de Producto/Storefront (ver más abajo).
 
-Cómo se aplica:
+Cómo se aplica en modo no interactivo:
 
-- **Una sola llamada `question`** con todas las dudas (formato de la sección siguiente, con el enlace en línea propia). Opciones concretas y excluyentes, con la clasificación que aplicaría a cada una.
-- **Prohibido** resolver una duda «a favor de pendiente» o «a favor de resuelto» sin preguntar, y prohibido dejarla solo anotada en limitaciones.
-- Si no hay dudas, no preguntes: anota en una línea «Sin dudas de clasificación» en el alcance para que conste que la puerta se ha pasado.
-- Las respuestas del usuario se recuerdan durante la sesión: no repreguntes por el mismo hilo en el mismo estado.
-- Una publicación **nunca** incluye un elemento cuya duda no esté resuelta.
+- Si la incertidumbre afecta a un elemento que tiene un bloque defendible, clasifícalo según la evidencia disponible y añade en su mismo bullet `⚠️ Clasificación no concluyente: …`, indicando qué dato falta o qué alternativas siguen abiertas.
+- Si no hay base suficiente para asignarlo con rigor a un bloque (incluida la duda de si es relevante para Products), no fuerces la clasificación ni lo cuentes como pendiente/resuelto/ajeno: añádelo en una sección final «Clasificación no concluyente / pendientes de verificar», con enlace, hechos observados y dato que falta.
+- No inventes ni resuelvas la duda por intuición. No dejes la incertidumbre solo en tus notas internas: debe aparecer en el informe o en una limitación final visible.
+- Continúa el resto del flujo y publica si el prompt lo autoriza o existe una autorización recurrente explícita del job. Una duda de clasificación no es por sí sola una fuente crítica ni bloquea la publicación.
+- No añadas «Sin dudas de clasificación» si no es necesario; el informe debe destacar las incertidumbres reales, no el hecho de que no se preguntó.
 
-Caso real que originó esta puerta (10/11/2026): hilo «OY productsf no devuelve el detalle de producto commercialDetail». Un miembro del squad escribió «no se reproduce el caso reportado ni ninguno de los del ticket»; se publicó como 🔴 🏃‍♂️‍➡️ con el resumen «seguimos revisando» sin preguntar. Era el criterio 1 y el 5.
+### Modo interactivo opcional
 
-## Dudas razonables: pregunta con enlace
+Solo cuando el prompt pida expresamente preguntas, aclaraciones o modo interactivo, puedes consultar al usuario las dudas materiales. Agrúpalas en una sola llamada cuando sea práctico, con opciones concretas y enlaces completos en línea propia. No preguntes lo que una regla clara ya resuelve. La respuesta se recuerda durante la sesión y no se repite para el mismo hilo y estado.
 
-Cuando la clasificación de un hilo o ticket no sea concluyente —no queda claro si pide algo al squad o a otro equipo, si la última respuesta cierra o solo acusa recibo, o si un hilo sin mención es realmente de Producto—, **no decidas por tu cuenta ni lo escondas en las limitaciones**: pregunta al usuario con la herramienta `question`.
+Caso de referencia (10/11/2026): hilo «OY productsf no devuelve el detalle de producto commercialDetail». Un miembro del squad escribió «no se reproduce el caso reportado ni ninguno de los del ticket»; el informe debe conservar el contexto y marcar qué no puede concluirse, en lugar de presentar «seguimos revisando» como un estado confirmado o detener toda la ejecución.
 
-Requisitos de la pregunta:
+## Presentación de la incertidumbre
 
-- **Una pregunta por hilo dudoso**, con las opciones concretas y excluyentes (`Incluir como pendiente`, `Omitir como ajeno`, `Omitir como resuelto`).
-- **Siempre el enlace completo en el texto visible** (`webUrl` del hilo, o la URL del ticket en Jira), para que se pueda verificar en un clic. No vale «el hilo del filtro de grids»: hay que poder abrirlo sin buscarlo.
-- **El enlace va SIEMPRE solo en una línea nueva** (salto de línea antes y nada después, ni punto final ni paréntesis). Los `webUrl` de Teams son muy largos y, si van al final de una línea de texto, la consola los parte y no se abren bien. Aplica a todo texto de `question` (enunciado y descripciones de opciones). Estructura: primero el enunciado con la duda, línea en blanco y la URL sola en su línea.
-- Incluye en el enunciado el dato que causa la duda: quién abrió el hilo, a quién menciona y qué dice el último mensaje.
-- Si hay **varios** hilos dudosos, pregunta por todos en la **misma** llamada (`questions` admite varias), no en tandas.
-- No preguntes lo que una regla ya resuelve: la duda debe ser material. Aplicar una regla clara no requiere confirmación.
+- En un bullet clasificable, incorpora la advertencia y el enlace sin separar la duda de su elemento: `⚠️ Clasificación no concluyente: <dato que falta o interpretaciones abiertas>`.
+- Si no hay un bloque clasificable, crea al final «Clasificación no concluyente / pendientes de verificar» y para cada caso indica enlace, hecho conocido y dato pendiente. Mantén separados estos casos de los recuentos de pendientes y resueltos.
+- Si el usuario pidió explícitamente modo interactivo, usa `question` con la información y los enlaces completos. Si no, no preguntes.
 
-### 3. Hilos excluidos por relevancia: revísalos y pregunta si hay duda
+### 3. Hilos excluidos por relevancia: revísalos y conserva las dudas
 
 El extractor guarda en `excluidos` (dentro del JSON de cada canal) los hilos descartados por no cumplir la relevancia, con su `motivo`, `webUrl`, `texto_raiz`, `autor_raiz_es_squad` y `menciones_otras`. **No los ignores**: al cerrar la clasificación, recórrelos y decide.
 
 - Si el motivo es `causa fuera de Pacman, reclamada por el squad`, van directos a «Omitidos» como ajenos. No preguntes: la regla es clara.
-- Si el motivo es `sin mención ni participación del squad` **y** el título o el raíz sugieren que el asunto es de Producto/Storefront (parrillas, precios, visibilidad, bundles, extra-detail, PDP, API de producto), **pregunta al usuario** con `question` y el **enlace completo** del hilo. Es un posible punto ciego de la regla estricta y la decisión es suya.
-- Si el asunto es claramente de otro ámbito (menú, navegación, buscador, wishlist, checkout, imágenes), no preguntes: cuenta el hilo en «Omitidos» y sigue.
+- Si el motivo es `sin mención ni participación del squad` **y** el título o el raíz sugieren que el asunto podría ser de Producto/Storefront (parrillas, precios, visibilidad, bundles, extra-detail, PDP, API de producto), anótalo al final como no concluyente con el **enlace completo** y explica que falta una señal de pertenencia/destinatario. No lo cuentes como pendiente ni como ajeno sin evidencia.
+- Si el asunto es claramente de otro ámbito (menú, navegación, buscador, wishlist, checkout, imágenes), cuenta el hilo en «Omitidos» y sigue. Pregunta únicamente si el usuario pidió modo interactivo.
 
-No preguntes por todos: solo por los que de verdad puedan ser nuestros. Una pregunta con demasiadas opciones no se lee.
+No conviertas una señal dudosa en clasificación cierta ni la descartes en silencio. En modo no interactivo, conserva el enlace y la incertidumbre en la salida. En modo interactivo explícitamente solicitado, pregunta solo por los elementos materialmente dudosos.
 
 ## Hilos que citan un ITSMECOM: verificación cruzada obligatoria
 
@@ -177,7 +174,7 @@ Ese tipo de mensaje **confirma** la acción del squad, no pide nada nuevo: el hi
 - piden algo concreto al squad —un dato, un cambio, una validación nuestra, un fix de nuestro lado— o hacen una pregunta directa sobre nuestro ámbito que se queda sin respuesta;
 - contradicen el diagnóstico o devuelven la pelota a Producto/Storefront.
 
-La duda se resuelve a favor de **resuelto** solo cuando el mensaje ajeno es inequívocamente de confirmación; si es ambiguo, el hilo va al control de dudas y se pregunta al usuario.
+La duda se resuelve a favor de **resuelto** solo cuando el mensaje ajeno es inequívocamente de confirmación; si es ambiguo, conserva en el bullet el estado mejor respaldado y advierte qué falta para concluir. Si no hay base para elegir, anótalo al final como no concluyente. Pregunta solo en modo interactivo solicitado.
 
 ## Hilos iniciados por miembros del squad (peticiones de revisión de PR)
 
@@ -206,7 +203,7 @@ Nuestro trabajo termina donde acaba nuestro ámbito: si la causa del problema es
   - La respuesta del equipo destino —«me encargo de esos jobs», «le echo un ojo»— **cierra** el hilo: la causa está fuera y ya tiene dueño.
 - **Reabre el hilo (🫥/🏃‍♂️‍➡️, criticidad normal)**: un mensaje posterior **de otro autor** —el solicitante, otro equipo— que **reclama explícitamente algo a Pacman/Storefront** —pide un dato, un cambio, una validación, un fix de nuestro lado, o pregunta por nuestro ámbito y se queda sin respuesta—. Entonces vuelve a ser pendiente del squad y se clasifica con los criterios habituales. Un acuse, un agradecimiento o un cierre ajeno **no** lo reabre (ver «Mensajes ajenos que no reabren un hilo cerrado»), y una anotación del propio squad tampoco.
 - **No cierra el hilo** que el squad solo **sospeche** o **apunte** a otro equipo sin establecerse la ubicación: «creo que es de Core», «revisamos con ellos», «les avisamos». Eso es 🏃‍♂️‍➡️ mientras no haya ubicación cerrada ni petición posterior nuestra.
-- **Diagnóstico en disputa**: si el squad apunta a un sistema ajeno y ese equipo devuelve la pelota a Producto, o nadie asume la causa, es una duda material: va al control de dudas y se pregunta al usuario con el enlace.
+- **Diagnóstico en disputa**: si el squad apunta a un sistema ajeno y ese equipo devuelve la pelota a Producto, o nadie asume la causa, anota la disputa y el enlace como no concluyentes en el bullet o en la sección final. No atribuyas la propiedad a un squad sin evidencia. Pregunta solo en modo interactivo solicitado.
 - **Ubicación parcial**: si el hilo tiene varias peticiones y solo una queda fuera de Pacman, se cierra únicamente la parte externa; si queda cualquier acción nuestra viva, el hilo sigue pendiente.
 - En el **resumen de estado** indica el equipo destino y el motivo, sin corchetes: «causa en Core-Legacy, escalado a Product Core; pendiente cargar el catentry en DB2». Nunca lo dejes como pendiente por el solo hecho de que el hilo siga con mensajes.
 - **No aplica a ITSMECOM**: en los tickets manda el estado y el `Equipo Asignado` en Jira (ver «Hilos que citan un ITSMECOM»), no la lectura del hilo.
@@ -247,7 +244,7 @@ Cuándo **no** se pone ⛔:
 - **Excepción: los hilos internos del bloque «Hilos internos (PR abierta)» no llevan 📅.** Su desarrollo es la propia PR que se está revisando; se quedan en 🫥 o 🏃‍♂️‍➡️ según haya revisión o no. La regla de 📅 aplica a hilos externos, incidencias y consultas ITSMECOM.
 - **Cómo se comprueba, no se supone:** `jira_get_issue_links` en lote para los ITSMECOM candidatos, y para los hilos el PACMAN que aparezca en su texto. Si un enlace no se pudo consultar, no marques 📅 y declara la limitación.
 - **Los acuses ajenos no reabren**: tras una respuesta concreta de cierre del squad, un «gracias», un «lo tenemos en cuenta» o un «lo probamos en la próxima ronda» de una persona ajena **no** devuelve el hilo a 🏃‍♂️‍➡️; se queda ✅. Detalle de qué sí reabre en «Quién cuenta como respuesta del squad».
-- En caso de duda entre resuelto y pendiente **no decidas en solitario ni lo dejes «anotado»**: va al control de dudas (ver «Control de dudas obligatorio») y se pregunta al usuario. Solo si el usuario no puede responder, se clasifica como pendiente y se declara en limitaciones. Excepción: la regla de PR aprobada, que ya está resuelta y no se pregunta.
+- En caso de duda entre resuelto y pendiente, no inventes: conserva la clasificación mejor respaldada por la evidencia y añade la advertencia en el bullet; si no hay base suficiente, déjalo en «Clasificación no concluyente / pendientes de verificar» con enlace y sin contarlo como pendiente o resuelto. Pregunta solo si el usuario ha pedido modo interactivo. La regla de PR aprobada se aplica sin consultar.
 - **Informativo vs petición:** un aviso FYI sin petición accionable es **informativo** (⚪, no se cuenta como pendiente). Un aviso con pregunta o petición de apoyo sin responder es una **petición** (🫥). Lee el cuerpo completo antes de marcar informativo.
   - **Informe de resultados o reflexión técnica ⇒ informativo.** Un hilo que comunica un cambio ya hecho por otro equipo, con mediciones, análisis y posibles mejoras («dos palancas», «tiene sentido…»), **no es una petición al squad** aunque nombre a un miembro como consumidor o parte afectada. Solo es petición si se pide algo explícito y accionable al squad (un dato, un cambio, una revisión, una decisión con plazo). Mencionar a alguien o plantear opciones sin pedir nada no basta. Caso de referencia (09/11/2026): «Caché de DataGravity en v-professional-pro activada pero el tráfico que nos importa la esquiva», que se publicó como 🟡 🫥 y es informativo ⚪.
 - Un ticket ITSMECOM cuyos últimos comentarios indican que ya está corregido y solo falta cerrar se mantiene pendiente, se anota en el motivo y no se infla su criticidad.

@@ -4,7 +4,7 @@
 >
 > **Reparto de responsabilidades: no es clasificación.** `clasificacion.md` decide **cuánto urge un ticket y si está atendido** (criticidad y estado de atención). Este documento decide **de quién es el ticket** (a qué squad corresponde). Son dos preguntas distintas, con criterios distintos y efectos distintos: la primera no toca nada en Jira, la segunda propone mover una etiqueta y, por tanto, una cartera. Se mantienen separadas a propósito: quien busca aplicar criterios de criticidad no debe tropezarse con un mapa de propiedad de squads.
 >
-> Lo aplica el agente principal (`product-forge-pana`) como paso propio del flujo, **después de clasificar y antes de la puerta de dudas**. No lo aplica ningún subagente.
+> Lo aplica el agente principal (`product-forge-pana`) como paso propio del flujo, **después de clasificar y antes de cerrar el informe**. No lo aplica ningún subagente.
 
 ## Por qué existe
 
@@ -46,7 +46,7 @@ Product Forge y Tags son los dos squads «de producto» del área, así que much
 1. **Lee los últimos comentarios**, no el título. El título suele describir el síntoma («no se ve el producto», «faltan colores»), y el síntoma no dice de quién es la causa. La etiqueta actual y la descripción inicial **no** deciden nada.
 2. **Busca la causa**, no el ámbito aparente. «Producto no visible» puede ser nuestro (no está publicado) o de Grids (el grid no lo incluye). Solo el último diagnóstico lo aclara.
 3. **Si el diagnóstico apunta a nuestro ámbito, es legítimo** aunque el asunto suene a otro squad. No propongas mover un ticket que ya tiene un diagnóstico nuestro.
-4. **Si hay duda razonable, no lo muevas de squad**: márcalo como «diagnóstico no concluyente» y recomienda devolverlo al origen. Va al control de dudas si el usuario está presente.
+4. **Si hay duda razonable, no lo muevas de squad**: márcalo como «diagnóstico no concluyente» y recomienda devolverlo al origen solo si la evidencia lo respalda. En el modo predeterminado no interactivo, deja la duda y el dato que falta en el bullet o en la sección final de elementos no concluyentes; pregunta al usuario únicamente si el prompt solicita expresamente modo interactivo.
 
 ### Cómo se muestra
 
