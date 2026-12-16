@@ -13,7 +13,7 @@ Si falla la autenticación de Teams/Graph (`az login`, token expirado, permisos)
 
 Aplican SIEMPRE, en cualquier flujo que use esta skill y sea cual sea el destino:
 
-- **Aviso de IA:** TODO mensaje que se publique en Teams (respuesta en canal, hilo nuevo, chat privado o cualquier otro destino) termina con la línea `🤖 Mensaje generado con IA`, **con el texto en cursiva y no el emoji** (Markdown: `🤖 *Mensaje generado con IA*`), para advertir al lector de que lo ha generado un agente. Va siempre **al final**, como línea propia separada del resto por una línea en blanco. Forma parte del texto exacto que se muestra al usuario y que este confirma; no la omitas ni la modifiques. `publish.py` la exige y aborta si falta o no es la última línea.
+- **Aviso de IA:** TODO mensaje que se publique en Teams (respuesta en canal, hilo nuevo, chat privado o cualquier otro destino) termina con la línea `🤖 Mensaje generado con IA`, **con el texto en cursiva y no el emoji** (Markdown: `🤖 *Mensaje generado con IA*`), para advertir al lector de que lo ha generado un agente. Va siempre **al final**, como línea propia separada del resto por una línea en blanco. Es parte inmutable del texto exacto; inclúyela tanto si se muestra una preview como si la skill llamante publica sin preview. `publish.py` la exige y aborta si falta o no es la última línea.
 - **Título en hilos nuevos:** si el mensaje **abre un hilo nuevo** (no es una respuesta), debe incluir siempre un título que resuma la petición o el problema en un **máximo de 10-15 palabras**. Va en el `subject` del mensaje raíz (`publish.py root --subject`), no como primera línea en negrita. Las respuestas a hilos existentes no necesitan título adicional.
 
 ## Lectura
@@ -59,7 +59,7 @@ Cada llamada se hace **a un solo canal**. Los canales se leen en paralelo, cada 
 
 ## Publicación
 
-Modifica estado y **no se puede editar ni borrar lo enviado**. Solo se publica con el **texto exacto**, el **destino** y la **confirmación explícita** del usuario (cada versión nueva requiere una confirmación nueva). Envía exactamente el texto confirmado.
+Modificar/publicar cambia estado y **no se puede editar ni borrar lo enviado**. **Regla general:** publica solo tras mostrar el texto exacto y el destino y recibir confirmación explícita del usuario; cada versión nueva requiere una confirmación nueva. **Excepción acotada para modo no interactivo:** si la skill o el job que invoca `product-forge-teams` declara expresamente que ese flujo está autorizado para publicar sin interacción, no pidas confirmación ni muestres preview previa. Esa autorización cubre únicamente los destinos y acciones que indique el flujo llamante. Que una ejecución sea unattended/no interactiva, por sí solo, no autoriza a publicar. Si no hay ni confirmación ni autorización explícita del flujo, no envíes y devuelve el mensaje como pendiente de autorización.
 
 **Publica siempre con `scripts/publish.py`, no con el CLI directo.** Motivo: el conversor Markdown→HTML del paquete compartido (`teams.util.text.markdown_to_html`, que es lo que usan `teams channel reply` y `teams chat send`) **no soporta cursiva ni código inline**: `*texto*` y `` `texto` `` salen con los asteriscos y los backticks a la vista. Consecuencia real observada el 05/11/2026 en «Incidencias 🐞»: el aviso de IA se publicó como `🤖 *Mensaje generado con IA*` literal y los identificadores (`COMING_SOON_CHANGED`, `MilestoneNotFoundException`) con las comillas invertidas visibles. Además, el CLI **no tiene comando para publicar un mensaje raíz** de canal (solo `channel reply`), así que un hilo nuevo obliga a escribir código a mano.
 
@@ -79,7 +79,7 @@ python3 .opencode/skills/product-forge-teams/scripts/publish.py chat \
   --chat <CHAT_ID> --message-file /tmp/msg.md
 ```
 
-- **Escribe siempre el mensaje en un fichero** (`--message-file`) y pásalo al script: evita problemas de escapado en la shell con asteriscos, backticks y comillas. Muestra al usuario **ese mismo fichero** como borrador.
+- **Escribe siempre el mensaje en un fichero** (`--message-file`) y pásalo al script: evita problemas de escapado en la shell con asteriscos, backticks y comillas. Si el usuario debe confirmar o ha pedido preview, muestra **ese mismo fichero** como borrador; para una publicación autorizada no interactiva, no lo muestres antes del envío.
 - **`--dry-run` antes de publicar**: imprime el HTML resultante sin enviar nada. Úsalo para comprobar que la cursiva y el código salen como etiquetas y no como texto.
 - El script **valida** el mensaje: exige que el aviso de IA sea la última línea del texto y aborta si la conversión deja backticks o `**` a la vista.
 - El script **escapa** `&`, `<` y `>` antes de generar etiquetas, así que el texto puede llevarlos sin romper el HTML.
@@ -87,7 +87,7 @@ python3 .opencode/skills/product-forge-teams/scripts/publish.py chat \
 
 ### Destinos
 
-- **Chat de grupo por defecto** (destino por defecto, definido por el usuario el 03/11/2026): chat `19:c464808cd0a54e2ba8ee742d995f2341@thread.v2` («[INCIDENCIAS] Product Forge 🛠️»). Es un chat con otros miembros (p. ej. Jose Manuel Neto Delgado y Francisco Javier Corchado Bernal), no unas notas personales: indica siempre este destino en la confirmación.
+- **Chat de grupo por defecto** (destino por defecto, definido por el usuario el 03/11/2026): chat `19:c464808cd0a54e2ba8ee742d995f2341@thread.v2` («[INCIDENCIAS] Product Forge 🛠️»). Es un chat con otros miembros (p. ej. Jose Manuel Neto Delgado y Francisco Javier Corchado Bernal), no unas notas personales: indica este destino en la confirmación si se requiere, o en el resultado de la ejecución no interactiva.
 
   ```bash
   python3 .opencode/skills/product-forge-teams/scripts/publish.py chat \
@@ -112,7 +112,7 @@ python3 .opencode/skills/product-forge-teams/scripts/publish.py chat \
   python3 .opencode/skills/product-forge-teams/scripts/publish.py chat --chat "48:notes" --message-file /tmp/msg.md
   ```
 
-  **No uses el 1:1 que `chat list` muestra como «Chat with <nombre del usuario>»**: puede ser el de otra persona (ya se envió por error a Vicente Vidal Aznar). Antes de enviar a cualquier chat 1:1, verifica el destinatario real leyendo `chat messages`, e indica el chat exacto en la confirmación.
+  **No uses el 1:1 que `chat list` muestra como «Chat with <nombre del usuario>»**: puede ser el de otra persona (ya se envió por error a Vicente Vidal Aznar). Antes de enviar a cualquier chat 1:1, verifica el destinatario real leyendo `chat messages`; si la publicación es no interactiva autorizada, deja constancia del destino verificado en el resultado, y si no, indícalo en la confirmación.
 
 - **Hilo nuevo en un canal** (p. ej. escalado a otro squad, ver `/product-forge-pacman-kos`): usa `publish.py root` con `--subject`. El asunto es obligatorio y va en el `subject` del mensaje raíz, no como primera línea en negrita. El canal y su `groupId`/`channelId` los determina el flujo que publica; esta skill solo resuelve el mecanismo.
   Para el **aviso de una PR propia al squad** (ver `/product-forge-revision-prs`, modo C), el canal es «SQUAD Product Forge 🛠️» (`groupId` `1301738f-827e-48ec-8770-3f0922c1c295`, `channelId` `19:c2d93e0c05834c5f885f7ebbb2a82da8@thread.tacv2`), el mismo de la daily pero como hilo nuevo, no como respuesta al hilo de la daily.
