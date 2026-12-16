@@ -1,0 +1,14 @@
+aicontext/skills/product-forge-teams/SKILL.md
+  h_46798eb9f7d88a 16,62,82,90,115
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "a1e8d4eef212c96982a349d97195f218fe61f7a6",
+  "prompts": {},
+  "humans": {
+    "h_46798eb9f7d88a": {
+      "author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}
