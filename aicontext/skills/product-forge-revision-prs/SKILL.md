@@ -15,6 +15,8 @@ Flujo con tres modos que ejecuta el agente principal `product-forge-pana`. Son i
 
 El modo predeterminado es **no interactivo**: no uses `question` ni esperes confirmaciones. Los modos A y B son de **solo lectura** salvo que la petición actual o el job que los invoca autorice publicar; el modo C publica cuando el prompt solicita expresamente avisar al squad. En ejecuciones desatendidas, publica reviews y resúmenes solo si el job incluye autorización recurrente explícita. Sin autorización, devuelve el borrador/resultado y señala que no se publicó, sin preguntar. **Nunca apruebes una PR** sin autorización expresa para aprobar esa PR concreta.
 
+**Título de las sesiones desatendidas:** en una ejecución automática de revisión, cuando quede identificado **un único hilo raíz de Teams** como origen, renombra la sesión actual a `Auto PR Review — <título del hilo>`. Usa el título del post raíz, no el título de la PR; elimina saltos de línea y recorta el resultado si hace falta. Renombra solo la sesión actual con `tools.opencode.session_rename` (sin `sessionID`). Si no se identifica un único hilo, o la herramienta no está disponible, conserva el título base `Auto PR Review` y continúa sin bloquear la revisión. No cambies otros títulos ni sesiones.
+
 Skills de apoyo: `/product-forge-teams` (lectura de canales), `/product-forge-github` (`gh`, miembros del squad) y `/product-forge-jira` (MCP de Jira). No dupliques su contenido aquí.
 
 ## Disparadores típicos
