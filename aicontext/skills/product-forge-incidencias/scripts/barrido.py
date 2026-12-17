@@ -7,15 +7,17 @@ modelo y acaba reejecutando el script 2-4 veces y verificando por CLI. Aquí el
 trabajo de red se hace en un solo proceso, con los canales en paralelo, y deja
 un JSON por canal que el agente principal lee y clasifica.
 
-Medido en este workspace: 15 canales en ~75 s (antes, con 15 subagentes, el
-informe tardaba ~25 min).
+Mediciones observadas en este workspace: una ejecución de 16 canales (ventana
+18/10–17/12/2026) tardó 23,6 s de pared; una medición histórica de 15 canales
+fue ~75 s. Son datos de ejecución, no un SLO. El fan-out de 15 subagentes había
+llevado un informe anterior a ~25 min.
 
 Uso:
     python3 barrido.py <desde_iso> <salida_dir> [opciones]
 
 Opciones:
     --canales 1,2,4       solo esos canales (por defecto, los 16)
-    --workers-canal N     canales en paralelo (por defecto 5)
+    --workers-canal N     canales en paralelo (por defecto 15)
     --workers-hilo N      hilos en paralelo dentro de un canal (por defecto 8)
     --sin-ultima-actividad  no busca hilos antiguos con actividad en el rango
     --sin-resumen         no genera indice.txt (solo los JSON por canal)
