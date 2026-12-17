@@ -1,0 +1,20 @@
+aicontext/agents/product-forge-incidencias-teams-extractor.md
+  h_46798eb9f7d88a 3-6,26
+aicontext/agents/product-forge-pana.md
+  h_46798eb9f7d88a 3-5,39,51,93
+aicontext/skills/product-forge-incidencias/SKILL.md
+  h_46798eb9f7d88a 10,14,59,76,151,159,281
+aicontext/skills/product-forge-incidencias/scripts/barrido.py
+  h_46798eb9f7d88a 10-13,20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1f75874f26487347eda7ed096267582311119a1f",
+  "prompts": {},
+  "humans": {
+    "h_46798eb9f7d88a": {
+      "author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}
