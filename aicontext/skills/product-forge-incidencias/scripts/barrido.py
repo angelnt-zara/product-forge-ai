@@ -22,8 +22,9 @@ Opciones:
     --chars N             truncado del ultimo mensaje en el indice (300)
 
 Ademas de canal_NN.json, deja en el directorio de salida:
-    indice.txt            UNA linea por hilo de los 15 canales (~13 KB). Es lo
-                          que debe leer el agente para clasificar.
+    indice.txt            UNA linea por hilo visible de los canales (~13 KB).
+                          Omite hilos de la memoria compartida sin actividad nueva.
+                          Es lo que debe leer el agente para clasificar.
     detalle.py            helper para sacar el texto integro de los hilos
                           candidatos SIN volver a llamar a Teams.
 
@@ -39,6 +40,13 @@ import json
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from hilos_omitidos import (
+    EstadoOmisionesError,
+    aplicar_omisiones,
+    cargar_estado,
+    hilos_visibles,
+    indexar_estado,
+)
 
 AQUI = Path(__file__).resolve().parent
 _spec = importlib.util.spec_from_file_location("ec", AQUI / "extract_channel.py")
@@ -105,6 +113,8 @@ def un_canal(c, desde, dua, workers):
         return {
             "canal": n,
             "nombre": nombre,
+            "team_id": team,
+            "channel_id": ch,
             "filtro": (
                 "reforzado Storefront+URL"
                 if reforzado
@@ -125,6 +135,8 @@ def un_canal(c, desde, dua, workers):
         return {
             "canal": n,
             "nombre": nombre,
+            "team_id": team,
+            "channel_id": ch,
             "hilos": [],
             "excluidos": [],
             "segundos": round(time.monotonic() - t0, 1),
@@ -159,6 +171,14 @@ def main() -> int:
     salida = Path(a.salida)
     salida.mkdir(parents=True, exist_ok=True)
 
+    # Validar la política compartida antes de iniciar las lecturas costosas. Si
+    # el fichero está roto, abortar: el job no debe publicar el informe completo
+    # ignorando accidentalmente las omisiones acordadas.
+    try:
+        omisiones = indexar_estado(cargar_estado())
+    except (EstadoOmisionesError, OSError, ValueError) as exc:
+        raise SystemExit(f"lista de omisiones local inválida; se aborta el barrido: {exc}") from exc
+
     t0 = time.monotonic()
     with ThreadPoolExecutor(max_workers=a.workers_canal) as pool:
         resultados = list(
@@ -173,6 +193,27 @@ def main() -> int:
             )
         )
     total = time.monotonic() - t0
+
+    # La extracción conserva todos los datos. La memoria compartida solo marca
+    # qué hilos no deben pasar al índice que clasifica el agente. El fichero ya
+    # se validó antes de iniciar las lecturas a Teams.
+    estado_omisiones = "aplicado"
+    estadisticas_omisiones = {"omitidos": 0, "reactivados": 0, "no_verificables": 0}
+    for resultado in resultados:
+        stats = aplicar_omisiones(
+            resultado.get("hilos", []),
+            resultado.get("team_id", ""),
+            resultado.get("channel_id", ""),
+            omisiones,
+        )
+        for campo in estadisticas_omisiones:
+            estadisticas_omisiones[campo] += stats[campo]
+    print(
+        "Memoria compartida de omisiones: "
+        f"{estadisticas_omisiones['omitidos']} omitidos, "
+        f"{estadisticas_omisiones['reactivados']} reactivados, "
+        f"{estadisticas_omisiones['no_verificables']} no verificables."
+    )
 
     for r in resultados:
         (salida / f"canal_{r['canal']:02d}.json").write_text(
@@ -190,13 +231,18 @@ def main() -> int:
         lineas = [
             f"# ÍNDICE GLOBAL · desde {a.desde} · {len(seleccion)} canales",
             "# «!» = raíz anterior al rango incluida por actividad · «S» = último mensaje del squad",
+            f"# omisiones local: {estado_omisiones} · "
+            f"omitidos={estadisticas_omisiones['omitidos']} · "
+            f"reactivados={estadisticas_omisiones['reactivados']} · "
+            f"no_verificables={estadisticas_omisiones['no_verificables']}",
         ]
         for r in resultados:
-            if not r["hilos"]:
+            visibles = hilos_visibles(r["hilos"])
+            if not visibles:
                 continue
             lineas.append("")
-            lineas.append(f"## canal {r['canal']:02d} · {r['nombre']} · {len(r['hilos'])} hilos")
-            lineas += [ec.linea_indice(h, a.chars) for h in r["hilos"]]
+            lineas.append(f"## canal {r['canal']:02d} · {r['nombre']} · {len(visibles)} hilos")
+            lineas += [ec.linea_indice(h, a.chars) for h in visibles]
         texto = "\n".join(lineas) + "\n"
         (salida / "indice.txt").write_text(texto, encoding="utf-8")
         print(f"Índice compacto: {salida / 'indice.txt'}  ({len(texto)/1024:.1f} KB)")

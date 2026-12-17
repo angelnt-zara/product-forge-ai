@@ -28,6 +28,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from hilos_omitidos import es_omitido
 
 # GraphQL: una sola petición con un alias por PR.
 LOTE = 40
@@ -43,7 +44,7 @@ def cargar(dir_salida: Path) -> dict[str, dict]:
             print(f"aviso: {fichero.name} ilegible ({exc})", file=sys.stderr)
             continue
         for h in datos.get("hilos") or []:
-            if h.get("prs"):
+            if h.get("prs") and not es_omitido(h):
                 h["_canal"] = datos.get("canal")
                 por_id[h["id"]] = h
     return por_id

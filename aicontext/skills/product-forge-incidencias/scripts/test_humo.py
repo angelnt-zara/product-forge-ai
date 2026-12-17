@@ -12,6 +12,8 @@ cuenta:
 4. `prs.py` normaliza y agrupa las PR de todos los hilos sin repetirlas.
 5. `itsmecom.py` extrae los ITSMECOM citados (título y respuestas, sin duplicados)
    y emite la JQL de verificación troceada.
+6. La memoria compartida de omisiones solo oculta el hilo hasta la siguiente
+   actividad; las herramientas auxiliares no recuperan hilos omitidos.
 
 Uso:
     python3 scripts/test_humo.py
@@ -463,6 +465,200 @@ def main() -> int:
         == "mantener",
         "el sintagma debe ser 'Storefront <equipo>', no la palabra suelta",
     )
+    check(
+        "actividad en el límite temporal se compara como instante UTC",
+        ec.esta_en_rango(
+            "2026-12-10T01:00:00+01:00", "2026-12-10T00:00:00Z"
+        )
+        and not ec.esta_en_rango(
+            "2026-12-09T23:59:59.999Z", "2026-12-10T00:00:00Z"
+        ),
+    )
+
+    print("9. memoria compartida y reactivación por actividad nueva")
+    import hilos_omitidos as omitidos
+
+    enlace = (
+        "https://teams.microsoft.com/l/message/19%3Ac2d93e0c05834c5f885f7ebbb2a82da8"
+        "%40thread.tacv2/123?groupId=1301738f-827e-48ec-8770-3f0922c1c295"
+        "&createdTime=123&parentMessageId=123"
+    )
+    identidad = omitidos.parsear_url_teams(enlace)
+    check("parsea team, canal y raíz desde el enlace", identidad == {
+        "team_id": "1301738f-827e-48ec-8770-3f0922c1c295",
+        "channel_id": "19:c2d93e0c05834c5f885f7ebbb2a82da8@thread.tacv2",
+        "root_id": "123",
+        "web_url": enlace,
+    })
+
+    original_cliente, original_get = ec.graph_client, ec._get
+    graph_base = ec.GRAPH_BETA
+    raiz_url = (
+        f"{graph_base}/teams/{identidad['team_id']}/channels/"
+        f"{identidad['channel_id']}/messages/{identidad['root_id']}"
+    )
+    respuestas_url = f"{raiz_url}/replies?$top=50"
+    pagina_enlaces = {
+        raiz_url: {
+            "createdDateTime": "2026-12-17T05:00:00Z"
+        },
+        respuestas_url: {
+            "value": [
+                {"createdDateTime": "2026-12-17T06:00:00Z"},
+                {"createdDateTime": "2026-12-17T06:10:00Z"},
+            ],
+            "@odata.nextLink": "https://graph.example/next",
+        },
+        "https://graph.example/next": {
+            "value": [{"createdDateTime": "2026-12-17T06:20:00Z"}]
+        },
+    }
+    ec.graph_client = lambda: object()
+    ec._get = lambda _client, url: pagina_enlaces[url]
+    try:
+        ultima = omitidos.buscar_ultima_actividad(
+            identidad["team_id"], identidad["channel_id"], identidad["root_id"]
+        )
+    finally:
+        ec.graph_client, ec._get = original_cliente, original_get
+    check(
+        "captura la última respuesta siguiendo todas las páginas",
+        ultima == "2026-12-17T06:20:00.000Z",
+        str(ultima),
+    )
+
+    cutoff = "2026-12-17T06:00:00.000Z"
+    fila_omitida = hilo("123", 0)
+    fila_omitida["ultima_actividad_iso"] = cutoff
+    key = omitidos.clave_hilo(
+        identidad["team_id"], identidad["channel_id"], identidad["root_id"]
+    )
+    index = {
+        key: {
+            **identidad,
+            "activity_at_ignore": cutoff,
+            "ignored_at": "2026-12-17T06:01:00.000Z",
+            "reason": "resuelto fuera del hilo",
+        }
+    }
+    estado = omitidos.evaluar_hilo(
+        fila_omitida, identidad["team_id"], identidad["channel_id"], index
+    )
+    check("sin actividad posterior se aplica la omisión", estado and estado["aplicada"])
+
+    fila_reactivada = hilo("123", 1)
+    fila_reactivada["ultima_actividad_iso"] = "2026-12-17T06:00:00.001Z"
+    estado = omitidos.evaluar_hilo(
+        fila_reactivada, identidad["team_id"], identidad["channel_id"], index
+    )
+    check(
+        "actividad posterior reactiva el hilo",
+        estado and estado["reactivada"] and not estado["aplicada"],
+    )
+
+    otro_canal = omitidos.evaluar_hilo(
+        fila_omitida, identidad["team_id"], "19:otro@thread.tacv2", index
+    )
+    check("la misma raíz en otro canal no se omite", otro_canal is None)
+
+    fila_sin_timestamp = hilo("123", 0)
+    estado = omitidos.evaluar_hilo(
+        fila_sin_timestamp, identidad["team_id"], identidad["channel_id"], index
+    )
+    check(
+        "si falta timestamp, falla abierto y no suprime",
+        estado and estado["no_verificable"] and not estado["aplicada"],
+    )
+
+    cuerpo_issue = """### Propósito
+Registro de prueba.
+
+<!-- PF-HILOS-OMITIDOS:BEGIN -->
+```json
+{
+  "version": 1,
+  "threads": []
+}
+```
+<!-- PF-HILOS-OMITIDOS:END -->
+"""
+    estado_issue = omitidos.parsear_cuerpo_issue(cuerpo_issue)
+    check("lee el bloque JSON de la issue", estado_issue == {"version": 1, "threads": []})
+    cuerpo_nuevo = omitidos.renderizar_cuerpo_issue(
+        cuerpo_issue, {"version": 1, "threads": list(index.values())}
+    )
+    check(
+        "actualiza solo el bloque de datos de la issue",
+        cuerpo_nuevo.startswith("### Propósito\nRegistro de prueba.")
+        and omitidos.parsear_cuerpo_issue(cuerpo_nuevo)["threads"] == list(index.values()),
+    )
+    try:
+        omitidos.parsear_cuerpo_issue("sin marcadores")
+        valido = False
+    except omitidos.EstadoOmisionesError:
+        valido = True
+    check("issue sin bloque válido falla sin asumir lista vacía", valido)
+
+    issue_mock = {
+        "number": omitidos.ISSUE_NUMBER,
+        "url": omitidos.ISSUE_URL,
+        "body": cuerpo_issue,
+        "state": "CLOSED",
+    }
+    llamadas_gh = []
+    gh_original = omitidos._gh
+
+    def gh_issue_cerrada(args, timeout=30):
+        llamadas_gh.append(args)
+        if args[:2] == ["issue", "view"]:
+            return json.dumps(issue_mock)
+        if args[:2] == ["issue", "edit"]:
+            body_path = Path(args[args.index("--body-file") + 1])
+            issue_mock["body"] = body_path.read_text(encoding="utf-8")
+            return ""
+        raise AssertionError(f"llamada gh inesperada: {args}")
+
+    omitidos._gh = gh_issue_cerrada
+    try:
+        omitidos._guardar_estado(
+            {"version": 1, "threads": list(index.values())}, cuerpo_issue
+        )
+    finally:
+        omitidos._gh = gh_original
+    check(
+        "actualiza la memoria sin reabrir una issue cerrada",
+        issue_mock["state"] == "CLOSED"
+        and len(omitidos.parsear_cuerpo_issue(issue_mock["body"])["threads"]) == 1
+        and any(args[:2] == ["issue", "edit"] for args in llamadas_gh),
+    )
+
+    print("10. propagación de la omisión a los helpers del informe")
+    hilo_con_ticket = hilo(
+        "3001", 1, ["https://github.com/inditex/app-pacman/pull/42"]
+    )
+    hilo_con_ticket.update(
+        {
+            "titulo": "[ITSMECOM-5000001] caso resuelto fuera de Teams",
+            "omision_local": {"aplicada": True, "reactivada": False},
+        }
+    )
+    activos = omitidos.hilos_visibles([hilo_con_ticket, hilo("3002", 0)])
+    check("el índice solo recibe hilos no suprimidos", [x["id"] for x in activos] == ["3002"])
+
+    with tempfile.TemporaryDirectory() as tmp:
+        base = Path(tmp)
+        canal = {
+            "canal": 1,
+            "nombre": "SQUAD Product Forge",
+            "hilos": [hilo_con_ticket],
+        }
+        (base / "canal_01.json").write_text(json.dumps(canal), encoding="utf-8")
+        detalle_filtrado = detalle.cargar(base)
+        detalle_auditoria = detalle.cargar(base, incluir_omitidos=True)
+        check("detalle no recupera omitidos por defecto", "3001" not in detalle_filtrado)
+        check("detalle permite inspección explícita de auditoría", "3001" in detalle_auditoria)
+        check("prs no consulta PRs de hilos suprimidos", prs_mod.cargar(base) == {})
+        check("itsmecom no recoge tickets de hilos suprimidos", itsmecom.cargar(base) == [])
 
     print()
     if fallos:

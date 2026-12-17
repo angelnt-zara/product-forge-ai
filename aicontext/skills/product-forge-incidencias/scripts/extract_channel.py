@@ -329,6 +329,41 @@ def a_madrid(iso: str) -> str:
     return d.astimezone(MADRID).strftime("%d/%m/%Y %H:%M")
 
 
+def normaliza_utc_iso(iso: str) -> str:
+    """Normaliza un timestamp ISO a UTC y precisión de milisegundo."""
+    if not iso:
+        return ""
+    try:
+        fecha = datetime.fromisoformat(str(iso).replace("Z", "+00:00"))
+    except ValueError:
+        return ""
+    if fecha.tzinfo is None:
+        return ""
+    return fecha.astimezone(timezone.utc).isoformat(timespec="milliseconds").replace(
+        "+00:00", "Z"
+    )
+
+
+def esta_en_rango(iso: str, desde: str) -> bool:
+    """Compara instantes normalizados; evita diferencias de precisión ISO."""
+    instante = normaliza_utc_iso(iso)
+    limite = normaliza_utc_iso(desde)
+    return bool(instante and limite and instante >= limite)
+
+
+def actividad_iso(m) -> str:
+    """Instante de publicación del mensaje, normalizado a UTC."""
+    raw = m.raw if isinstance(m, ChannelMessage) else (m or {})
+    fechas = [raw.get("createdDateTime") or getattr(m, "created", "")]
+    validas = [normaliza_utc_iso(valor) for valor in fechas if valor]
+    validas = [valor for valor in validas if valor]
+    return (
+        max(validas, key=lambda x: datetime.fromisoformat(x.replace("Z", "+00:00")))
+        if validas
+        else ""
+    )
+
+
 def autor(m) -> str:
     if isinstance(m, ChannelMessage):
         return m.author or "(bot)"
@@ -575,13 +610,15 @@ def raices_con_respuestas(
             raices_.append(raiz)
             rr = [ChannelMessage.from_json(x) for x in (bruto.get("replies") or [])]
             siguiente = bruto.get("replies@odata.nextLink")
-            while siguiente and (not desde or all((m.created or "") >= desde for m in rr[-50:])):
+            while siguiente and (
+                not desde or all(esta_en_rango(m.created, desde) for m in rr[-50:])
+            ):
                 extra = _get(client, siguiente)
                 rr.extend(ChannelMessage.from_json(x) for x in extra.get("value", []))
                 siguiente = extra.get("@odata.nextLink")
             por_hilo[raiz.id] = rr
-            if (raiz.created or "") >= desde or any(
-                (m.created or "") >= desde for m in rr
+            if esta_en_rango(actividad_iso(raiz), desde) or any(
+                esta_en_rango(actividad_iso(m), desde) for m in rr
             ):
                 aporta = True
         pagina += 1
@@ -590,7 +627,7 @@ def raices_con_respuestas(
             mas_antiguo = min(
                 (b.get("createdDateTime") or "" for b in crudos), default=""
             )
-            if mas_antiguo and mas_antiguo < desde:
+            if mas_antiguo and not esta_en_rango(mas_antiguo, desde):
                 if os.environ.get("PF_TEAMS_VERBOSE_PAGINAS"):
                     print(
                         f"aviso: parada tras {pagina} páginas en el canal {canal} "
@@ -636,7 +673,7 @@ def extraer(
             file=sys.stderr,
         )
 
-    en_rango = [r for r in todos if (r.created or "") >= desde]
+    en_rango = [r for r in todos if esta_en_rango(r.created, desde)]
 
     # Hilos antiguos que siguen vivos. `lastModifiedDateTime` del raíz NO refleja
     # las respuestas (verificado: 0 de 323 raíces antiguos lo actualizan) y
@@ -645,9 +682,12 @@ def extraer(
     candidatos_antiguos = []
     if desde_ultima_actividad:
         for r in todos:
-            if (r.created or "") >= desde:
+            if esta_en_rango(r.created, desde):
                 continue
-            if any((m.created or "") >= desde for m in por_hilo.get(r.id, [])):
+            if esta_en_rango(actividad_iso(r), desde) or any(
+                esta_en_rango(actividad_iso(m), desde)
+                for m in por_hilo.get(r.id, [])
+            ):
                 candidatos_antiguos.append(r)
         if verbose:
             print(
@@ -674,9 +714,12 @@ def extraer(
             # las respuestas ya leídas, para no perder hilos antiguos vivos.
             conocidos = {r.id for r in objetivos}
             for r in todos:
-                if r.id in conocidos or (r.created or "") >= desde:
+                if r.id in conocidos or esta_en_rango(r.created, desde):
                     continue
-                if any((m.created or "") >= desde for m in por_hilo.get(r.id, [])):
+                if esta_en_rango(actividad_iso(r), desde) or any(
+                    esta_en_rango(actividad_iso(m), desde)
+                    for m in por_hilo.get(r.id, [])
+                ):
                     objetivos.append(r)
 
     filas = []
@@ -687,8 +730,9 @@ def extraer(
         # aquí para que `ultima_actividad` y el orden de salida sean correctos:
         # antes se usaba `rr[-1]`, que es la MÁS ANTIGUA, y daba una fecha falsa.
         rr = sorted(rr, key=lambda m: m.created or "")
-        reciente = any((m.created or "") >= desde for m in rr)
-        if (raiz.created or "") < desde and not reciente:
+        reciente = any(esta_en_rango(actividad_iso(m), desde) for m in rr)
+        reciente = reciente or esta_en_rango(actividad_iso(raiz), desde)
+        if not esta_en_rango(raiz.created, desde) and not reciente:
             continue  # antiguo sin actividad en el rango
 
         if mencion_obligatoria == MENCION_ESTRICTA:
@@ -810,16 +854,26 @@ def extraer(
                 )
                 continue
 
+        instantes = [actividad_iso(raiz)] + [actividad_iso(m) for m in rr]
+        instantes = [instante for instante in instantes if instante]
+        ultima_actividad_iso = max(
+            instantes,
+            key=lambda f: datetime.fromisoformat(f.replace("Z", "+00:00")),
+        ) if instantes else ""
         filas.append(
             {
                 "id": raiz.id,
                 "webUrl": raiz.raw.get("webUrl"),
                 "fecha": a_madrid(raiz.created),
-                "fecha_raiz_fuera_de_rango": (raiz.created or "") < desde,
+                "fecha_raiz_fuera_de_rango": not esta_en_rango(raiz.created, desde),
                 "titulo": raiz.raw.get("subject") or (texto(raiz)[:90] or "(sin asunto)"),
                 "autor": autor(raiz),
                 "n_respuestas": len(rr),
-                "ultima_actividad": a_madrid(rr[-1].created) if rr else a_madrid(raiz.created),
+                "ultima_actividad": a_madrid(ultima_actividad_iso),
+                # Mantener el instante original de Graph para comparar memoria
+                # local de omisiones. `ultima_actividad` es solo para mostrar y
+                # pierde precisión al formatearse a minuto en Europe/Madrid.
+                "ultima_actividad_iso": ultima_actividad_iso,
                 # Cuerpo del mensaje raíz. IMPRESCINDIBLE para clasificar: en un
                 # hilo sin respuestas es el ÚNICO texto disponible, y sin él el
                 # agente acaba decidiendo por el título. Caso real (05/11/2026):

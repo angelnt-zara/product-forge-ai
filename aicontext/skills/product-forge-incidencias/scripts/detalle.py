@@ -21,6 +21,7 @@ eso son 3 vueltas de modelo de más.
 
 Opciones:
     --canal N          limita la búsqueda a ese canal (más rápido)
+    --incluir-omitidos incluye hilos de la lista compartida (solo auditoría)
     --max-resp N       solo las N respuestas MÁS RECIENTES de cada hilo
     --chars N          trunca cada respuesta a N caracteres (0 = íntegra)
     --completas        no aplica el recorte automático de hilos largos
@@ -38,6 +39,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from hilos_omitidos import es_omitido
 
 AQUI = Path(__file__).resolve().parent
 
@@ -65,7 +67,9 @@ def normaliza_ids(brutos: list[str]) -> list[str]:
     return list(vistos)
 
 
-def cargar(dir_salida: Path, canal: int | None = None) -> dict[str, dict]:
+def cargar(
+    dir_salida: Path, canal: int | None = None, incluir_omitidos: bool = False
+) -> dict[str, dict]:
     """id -> fila de hilo, leyendo los JSON que dejó el barrido."""
     por_id: dict[str, dict] = {}
     patron = f"canal_{canal:02d}.json" if canal else "canal_*.json"
@@ -76,6 +80,8 @@ def cargar(dir_salida: Path, canal: int | None = None) -> dict[str, dict]:
             print(f"aviso: {fichero.name} ilegible ({exc})", file=sys.stderr)
             continue
         for h in datos.get("hilos") or []:
+            if es_omitido(h) and not incluir_omitidos:
+                continue
             h["_canal"] = datos.get("canal")
             h["_canal_nombre"] = datos.get("nombre")
             por_id[h["id"]] = h
@@ -94,6 +100,11 @@ def main() -> int:
     p.add_argument("salida", help="directorio que dejó barrido.py")
     p.add_argument("ids", nargs="*", help="ids de hilo (1ª columna de indice.txt)")
     p.add_argument("--canal", type=int, default=None)
+    p.add_argument(
+        "--incluir-omitidos",
+        action="store_true",
+        help="incluye hilos suprimidos localmente (solo para auditoría)",
+    )
     p.add_argument("--max-resp", type=int, default=0)
     p.add_argument("--chars", type=int, default=0)
     p.add_argument(
@@ -108,7 +119,7 @@ def main() -> int:
     if not salida.is_dir():
         sys.exit(f"no existe el directorio: {salida}")
 
-    por_id = cargar(salida, a.canal)
+    por_id = cargar(salida, a.canal, a.incluir_omitidos)
 
     if a.listar:
         for i, h in sorted(por_id.items(), key=lambda kv: kv[1]["fecha"]):

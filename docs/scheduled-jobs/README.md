@@ -69,12 +69,28 @@ Para cada entrada de `jobs.json`, llama a `schedule_job` con:
 3. Revisa `job_logs` y confirma que no hay errores de autenticación (Teams, GitHub, Jira).
 4. Los jobs 2 y 3 comprueban su ventana horaria al inicio, así que fuera de ella devolverán `skipped`. Eso es normal.
 
-## Artefactos y estado que generan
+## Artefactos de ejecución
 
 Se escriben bajo el `workdir` (no se versionan, y no deben contener credenciales):
 
 - `outputs/refinamientos/`: estado por `eventId`/`transcriptId` y registro por sesión (idempotencia del job 2).
 - `outputs/revisiones-pr/`: `state.json`, lock anti-solapamiento, borradores e informes (job 3).
+
+## Memoria compartida de hilos omitidos
+
+La fuente de verdad es el bloque JSON del cuerpo de la issue privada [inditex/mic-pacmanproducts#51080](https://github.com/inditex/mic-pacmanproducts/issues/51080). Al añadir un hilo se registra su última publicación; se omite solo hasta que aparezca una respuesta o publicación posterior. Ediciones y reacciones no reactivan el hilo. El job lee la issue, pero nunca la modifica.
+
+Ejecuta `add` desde el runtime `runtimes/products` para que el script encuentre el cliente compartido de Teams. Sustituye `<ruta-a-product-forge-ai>` por el checkout de este repositorio:
+
+```bash
+python3 <ruta-a-product-forge-ai>/aicontext/skills/product-forge-incidencias/scripts/hilos_omitidos.py add "<url-de-Teams>" --reason "resuelto fuera del hilo"
+python3 <ruta-a-product-forge-ai>/aicontext/skills/product-forge-incidencias/scripts/hilos_omitidos.py list
+python3 <ruta-a-product-forge-ai>/aicontext/skills/product-forge-incidencias/scripts/hilos_omitidos.py remove "<url-de-Teams>"
+```
+
+El comando `add` necesita acceso de lectura a Teams; todos los comandos necesitan `gh` autenticado con acceso al repositorio privado. Si no puede consultar el hilo completo, `add` aborta sin editar la issue. `gh issue edit` puede actualizar su cuerpo aunque esté cerrada, sin añadir comentarios ni cambiar su estado.
+
+**Límite de integración actual:** el manifest de `app-pacman` resuelve la skill desde `github:inditex/cac-pacmanaicontext@main`, no directamente desde este repositorio. Por tanto, este cambio local en `product-forge-ai` aún no afecta al job instalado. Antes de activar la memoria en producción hay que sincronizar estos cambios con el paquete que consume el runtime o cambiar de forma deliberada esa integración. No basta con ejecutar `aicontext install` mientras el manifest siga apuntando al paquete anterior.
 
 En un equipo nuevo este estado empieza vacío. Es importante saber que:
 

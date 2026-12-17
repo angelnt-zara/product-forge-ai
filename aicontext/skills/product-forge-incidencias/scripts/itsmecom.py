@@ -36,6 +36,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from hilos_omitidos import es_omitido
 
 # Clave de ticket ITSMECOM. Se acepta cualquier separador alrededor porque los
 # hilos las escriben como «ITSMECOM-5850604», «[ITSMECOM-5850604]» o dentro de
@@ -77,6 +78,8 @@ def cargar(dir_salida: Path) -> list[dict]:
             print(f"aviso: {fichero.name} ilegible ({exc})", file=sys.stderr)
             continue
         for hilo in datos.get("hilos") or []:
+            if es_omitido(hilo):
+                continue
             claves = claves_del_hilo(hilo)
             if not claves:
                 continue

@@ -22,6 +22,7 @@ Tres scripts más completan el flujo, y cada uno existe por un motivo medido:
 | `scripts/detalle.py` | texto íntegro de los hilos candidatos | evita releer los JSON completos; recorta los hilos largos |
 | `scripts/prs.py` | estado de las PR enlazadas, en lote | sin él la regla «PR aprobada ⇒ resuelto» no se aplicaba nunca |
 | `scripts/itsmecom.py` | ITSMECOM citados por hilo + JQL de verificación | sin él los hilos cuyo caso se cerró en Jira seguían publicándose como pendientes |
+| `scripts/hilos_omitidos.py` + issue GitHub #51080 | omisiones compartidas y reactivación por nueva actividad | conserva decisiones tomadas fuera de Teams sin pedir al usuario que publique un cierre |
 
 ## Disparadores típicos
 
@@ -31,6 +32,7 @@ Tres scripts más completan el flujo, y cada uno existe por un motivo medido:
 ## Parámetros
 
 - **Rango temporal**: por defecto últimos **7 días** sobre la creación del hilo (post raíz); las respuestas se leen completas aunque sean posteriores. El usuario puede indicar otro rango.
+- **Omisiones compartidas en GitHub:** el bloque JSON del cuerpo de la issue privada [inditex/mic-pacmanproducts#51080](https://github.com/inditex/mic-pacmanproducts/issues/51080) es la fuente de verdad. Se aplica tras el barrido y antes de generar `indice.txt`; si hay actividad posterior al corte registrado, el hilo vuelve a clasificarse normalmente. La lista y sus motivos no se publican en Teams. El job solo lee la issue.
 - **Canales**: por defecto los **16**, todos equivalentes: 7 de incidencias del squad/área (1–7) y 9 externos con filtro reforzado (8 Q - Soporte API Storefront, 9–15 Imp. por cadena y 16 Storefront API, canal sobre todo de anuncios). Los lee el barrido único (ver «Lectura de Teams»). El usuario puede acotarlos o excluir los de implantación.
 - **Scope de los canales**: `interno` = solo miembros de PACMAN (SQUAD Product Forge 🛠️, Incidencias 🐞, PACMAN Contributors); `externo` = abierto a toda la organización (B - Gestión incidencias Tecnología, P - Dudas técnicas, PRO Validación Pruebas, Incidencias Entornos Previos, Q - Soporte API Storefront e Imp. XXX). El scope **no** determina la relevancia: solo el contexto y el filtro de cada canal.
 - **Filtro reforzado (solo Q - Soporte API Storefront, Imp. XXX y Storefront API)**: en esos 9 canales solo entran los hilos que mencionan **Storefront** (o una etiqueta del squad) **y** contienen una **URL de API de Producto** (segmento `/product`, `/products` o `/productsArray` en el path). Las dos condiciones son obligatorias. **Además se comprueba a quién se dirige el hilo** (`destinatario_canales_externos`): «Storefront» es también el nombre de la familia de APIs que consumen Grids y Navigation y forma parte del nombre de otro equipo («Storefront Parrillas»), así que un hilo dirigido a otro squad de PACMAN se omite aunque pase el filtro. Los demás canales externos (B, P, PRO Validación Pruebas, Entornos Previos) se filtran solo por mención al squad, como los internos.
@@ -45,6 +47,19 @@ Tres scripts más completan el flujo, y cada uno existe por un motivo medido:
   - El hilo de la daily en «SQUAD Product Forge 🛠️» y el chat privado (`48:notes`) se usan solo si el usuario los especifica.
 
 Comandos, identificadores y cautelas de publicación están en la skill `/product-forge-teams`.
+
+### Omisiones compartidas en GitHub
+
+La fuente de verdad es el bloque JSON entre marcadores en el cuerpo de la issue privada [inditex/mic-pacmanproducts#51080](https://github.com/inditex/mic-pacmanproducts/issues/51080). El script `hilos_omitidos.py` lee y actualiza ese bloque; no crea comentarios ni copia el contenido de mensajes. Guarda solo la identidad del hilo, el enlace, el instante de actividad al omitirlo y un motivo breve. La issue se puede leer y editar aunque esté cerrada; se recomienda mantenerla abierta para que no parezca una tarea terminada.
+
+- **Añadir:** desde el runtime `products`, ejecuta el `hilos_omitidos.py` del checkout fuente `product-forge-ai`: `python3 <ruta-a-product-forge-ai>/aicontext/skills/product-forge-incidencias/scripts/hilos_omitidos.py add "<url_del_hilo>" --reason "resuelto fuera del hilo"`. El comando consulta la actividad actual del hilo y actualiza la issue; si no puede leer todas las respuestas, aborta sin modificarla.
+- **Consultar:** el mismo script fuente con `list`.
+- **Retirar:** el mismo script fuente con `remove "<url_del_hilo>"`.
+- La condición es exacta: `team_id + channel_id + root_id`. Se omite mientras la última publicación (raíz o respuesta) sea anterior o igual a `activity_at_ignore`; una respuesta nueva lo reactiva. Ediciones y reacciones no cuentan como actividad.
+- `barrido.py` conserva el hilo en los JSON brutos con `omision_local.aplicada`, pero lo excluye de `indice.txt`, `detalle.py`, `prs.py` e `itsmecom.py`. `detalle.py --incluir-omitidos` queda solo para auditoría.
+- Jira sigue siendo independiente: omitir un hilo no oculta por sí solo un ITSMECOM que aparezca en la búsqueda principal de tickets.
+- Si `gh` no está autenticado, la issue no se puede leer o su bloque JSON está mal formado, el barrido aborta antes de consultar Teams. No se publica un informe con la memoria compartida parcialmente aplicada.
+- El job programado solo lee la issue; `add` y `remove` actualizan el cuerpo sin alterar su estado ni añadir comentarios.
 
 ## Lectura de Teams
 
@@ -136,6 +151,8 @@ Solo si el script falla (Graph no disponible, cambio de contrato del paquete com
 
    Si un canal sale con `error`, indícalo como limitación del canal. Si el usuario acota canales, pásalos en `--canales`; si pide excluir los de implantación, no incluyas los 9–15 e indícalo en el alcance del informe. Si ya hay datos recientes de esta sesión con el mismo alcance, reutilízalos.
 
+   **Omisiones compartidas.** `barrido.py` lee el bloque JSON de la issue #51080 al inicio. Mantiene los hilos originales en el JSON del barrido con la marca `omision_local`, pero los omite del índice de clasificación y de las consultas auxiliares de PR/ITSMECOM. No abras el JSON bruto para volver a incluirlos. Si `gh` no puede leer la issue o su bloque no se puede validar, el barrido aborta antes de leer Teams: no continúes ni publiques con una política desconocida. Las omisiones no se cuentan como «resueltos», «ajenos» ni otros omitidos de clasificación; se resumen solo en la salida local del barrido.
+
     **Hilos excluidos por relevancia.** Cada `canal_NN.json` trae ahora un array `excluidos` con los hilos que no pasaron el filtro de mención (canal 2), el reforzado (canales 8-16) o la comprobación de destinatario, cada uno con `motivo`, `webUrl`, `texto_raiz`, `autor_raiz_es_squad` y `menciones_otras`. Léelo al clasificar: los de motivo `causa fuera de Pacman, reclamada por el squad` y `destinatario ajeno: …` se cuentan como omitidos; los de `sin mención ni participación del squad` cuyo asunto parezca de Producto/Storefront y los marcados `dudoso: true` (motivo `dudoso: sin mención ni destinatario claro`) no se omiten en silencio: en modo no interactivo, anota la incertidumbre al final con el enlace y no los cuentes como clasificados. Pregunta solo si el usuario pide modo interactivo (ver `clasificacion.md`).
 
    **Jira: en línea, sin subagente.** Obtén los ITSMECOM abiertos **tú**, con el MCP de Jira, en paralelo con el barrido. La delegación al subagente `product-forge-incidencias-jira-extractor` se retiró porque costaba una sesión de modelo completa (minutos) para un trabajo que son dos llamadas. Procedimiento:
@@ -205,6 +222,7 @@ Cada hilo o ticket lleva **dos emojis**, siempre **los primeros tras el número 
 3. **Pendientes (🫥, 🏃‍♂️‍➡️, 📅 y ⛔)**, ordenados según «Orden», **una sola línea por elemento**: criticidad + atendido · fecha · antigüedad · canal · autor · tema en pocas palabras · URL completa en texto visible · **nombre en negrita de la persona del squad que lo lleva**. Marca con «(PR abierta)» los hilos del equipo. Separa hilos de Teams, incidencias ITSMECOM y consultas ITSMECOM. **Un hilo y su ITSMECOM son un único bullet** (ver «Duplicados hilo ↔ ITSMECOM»).
 4. **Triaje de escalado (obligatorio cuando hay alguno).** Al cerrar el bloque ITSMECOM, si algún ticket parece de otro squad, añade una línea final «**Posible mal escalado:** N tickets. ITSMECOM-XXXX → C-PacmanTags (motivo). …». El procedimiento y los criterios están en [triaje-escalado.md](triaje-escalado.md). **Es solo una recomendación**: no se cambian etiquetas ni se saca el ticket del listado hasta que el usuario lo pida. Si no hay ninguno, la línea no aparece.
 5. No listes por defecto resueltos (✅), informativos, motivos ni observaciones. Añade una única línea final «Omitidos: N resueltos, N informativos, N PR cerradas, N por ITSMECOM cerrado o fuera de Pacman, N ajenos al squad». Los ITSMECOM fuera de `jsdsoportepacman` se descartan al leerlos y solo se cuentan en esa cifra, nunca se clasifican. Los recuentos se obtienen de la clasificación, no se estiman. Añade «Clasificación no concluyente / pendientes de verificar» al final cuando haya elementos que no se puedan asignar con rigor a un bloque. Avisa de las limitaciones que afecten al resultado (canal inaccesible, miembros no verificados, truncado, ticket no consultable). El recuento «ajenos al squad» incluye los hilos de Incidencias 🐞 sin mención ni participación del squad.
+   Los hilos de la lista compartida no se muestran ni se suman a esos recuentos: no son una conclusión de clasificación, sino una instrucción persistente explícita.
 
 **Orden dentro de cada bloque** (informe y mensaje): primero por criticidad (🔴, 🟠, 🟡, ⚪) y, dentro de la misma, por atendido (🫥, ⛔, 📅, 🏃‍♂️‍➡️, ✅). A igualdad de ambos, del más antiguo al más reciente.
 
