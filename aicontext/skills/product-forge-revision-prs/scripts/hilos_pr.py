@@ -70,6 +70,18 @@ def es_squad(nombre: str, squad: list[set[str]]) -> bool:
     return any(len(t & m) >= 2 for m in squad)
 
 
+def prs_en_hilo(h):
+    """Extrae PR de GitHub tanto de enlaces estructurados como del texto visible."""
+    todo = h["texto_raiz"] + " ".join(r["texto"] for r in h["respuestas"])
+    prs = set(PR_URL.findall(todo))
+
+    # extract_channel conserva los href en `prs`; el texto visible del mensaje puede ser solo «#123».
+    for pr in h.get("prs", []):
+        prs.update(PR_URL.findall(pr.get("url", "")))
+
+    return sorted(prs)
+
+
 def leer_canal(item):
     nombre, canal = item
     r = subprocess.run([sys.executable, str(EXTRACT), TEAM, canal, ARGS.desde, "--sin-filtro", "--json"],
@@ -107,8 +119,7 @@ def main():
                 continue
             if ARGS.autor_hilo == "externo" and autor_es_squad:
                 continue
-            todo = h["texto_raiz"] + " ".join(r["texto"] for r in h["respuestas"])
-            prs = sorted(set(PR_URL.findall(todo)))
+            prs = prs_en_hilo(h)
             if not ARGS.todos_los_repos:
                 prs = [(r, n) for r, n in prs if r in REPOS_PROPIOS]
             if prs:
