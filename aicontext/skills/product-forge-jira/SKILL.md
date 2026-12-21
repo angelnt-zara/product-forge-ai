@@ -35,7 +35,7 @@ Referencia técnica reutilizable para consultar Jira. No contiene criterios de n
 
 ## Operaciones que modifican estado
 
-Crear, comentar, transicionar o asignar tickets **modifica estado**: solo con petición explícita del usuario y tras su confirmación, mostrando exactamente lo que se va a hacer. Por defecto, todo uso de Jira es de solo lectura. Usa para ello las skills `/jira-pacman`/`/jira-cli`.
+Crear, comentar, transicionar o asignar tickets **modifica estado**. En modo interactivo, hazlo solo tras una petición explícita y confirmación del usuario, salvo que el flujo ya tenga autorización recurrente. En modo no interactivo/desatendido, si el paso de escritura está definido por el flujo invocado, ejecútalo sin pedir confirmación ni exigir autorización repetida por ejecución, limitado a los tickets, campos y cambios previstos. No conviertas una tarea de lectura en una escritura ni inventes cambios que el flujo no contempla; si la correlación o la decisión es dudosa, no escribas y registra la limitación sin preguntar. Por defecto, todo uso de Jira es de solo lectura. Usa para ello las skills `/jira-pacman`/`/jira-cli`.
 
 ### Comentarios internos en ITSMECOM (Jira Service Management)
 
@@ -45,7 +45,7 @@ Solo aplica al proyecto **ITSMECOM**. Un comentario «interno» **no** es una re
 - **Crear ya interno (vía preferente):** API de Service Desk, `POST https://jira.inditex.com/jira/rest/servicedeskapi/request/{CLAVE}/comment` con `{"body": "...", "public": false}` (el cuerpo es texto plano/wiki; autenticación básica con `$itxUser`/`$itxPass`). No probado todavía en escritura.
 - **Alternativa:** publicar con el MCP y marcarlo después con `PUT https://jira.inditex.com/jira/rest/api/2/comment/{ID}/properties/sd.public.comment` y cuerpo `{"internal": true}`. No probado todavía.
 - **Verificar (solo lectura):** `GET .../rest/api/2/issue/{CLAVE}/comment/{ID}?expand=properties` (debe mostrar la propiedad) o `GET .../rest/servicedeskapi/request/{CLAVE}/comment` (campo `public: false`).
-- Es una escritura: pide confirmación con la vista previa del texto, como el resto. Si el usuario no pide expresamente «interno», no lo marques por tu cuenta, y si lo pide, no publiques uno público «para que lo pase él» sin avisarle.
+- Es una escritura: en modo interactivo, pide confirmación con la vista previa del texto. En modo no interactivo/desatendido, publícalo sin confirmación solo si el flujo invocado incluye expresamente ese comentario y su destino. Si el usuario no pide expresamente «interno», no lo marques por tu cuenta, y si lo pide, no publiques uno público «para que lo pase él» sin avisarle.
 - Si alguna de las dos rutas de escritura falla o se confirma otra distinta, corrige esta sección.
 
 ### Label del squad al crear tickets

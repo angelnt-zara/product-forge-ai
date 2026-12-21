@@ -8,25 +8,43 @@ description: "Prepara un resumen muy breve de las tareas del sprint de Product F
 ## Algoritmo
 
 1. **Resolver el sprint** del board Product Forge `81970`: usar el activo; si no hay uno iniciado, el futuro que debería iniciarse durante la semana actual. Si no se puede elegir uno inequívocamente por fechas/nombre, aclararlo.
-2. **Obtener las tareas padre** del sprint, paginando Jira. Excluir subtareas (campo `parent` informado o tipo Sub-tarea) y terminales (`Cerrada`/`Closed`, `Accepted`, `Discarded`, `Deployed`). Para las demás, recoger clave, título, estado y prioridad.
+2. **Obtener las tareas padre** del sprint, paginando Jira. Excluir subtareas (campo `parent` informado o tipo Sub-tarea) y terminales (`Cerrada`/`Closed`, `Accepted`, `Discarded`, `Deployed`). Para las demás, recoger clave, título, estado, prioridad y persona asignada.
 3. **Buscar PRs de cada Jira** en GitHub. Confirmar la asociación mediante clave/título/cuerpo o enlace; descartar coincidencias incidentales. Registrar estado actual y revisar comentarios/threads para resumir solo qué falta: cambios, revisión/aprobación, CI, pruebas, despliegue o dependencia externa.
 4. **Buscar los hilos de Teams en una sola consulta** del último mes en «SQUAD Product Forge 🛠️», filtrar localmente con el script incluido y enlazar los hilos coincidentes. Para cada hilo encontrado, leer sus respuestas antes de resumirlo.
-5. **Mantener el orden del sprint** tal como lo devuelve Jira (rank/posición en el sprint); no reordenar las tareas por prioridad.
-6. **Redactar en español de España, muy resumido**, centrado en el pendiente concreto de cada tarea. No inventar bloqueos ni declarar completado algo solo porque una PR se fusionó.
+5. **Mantener el orden del sprint** tal como lo devuelve Jira (rank/posición en el sprint), sin reordenar por prioridad; agrupar las tareas sin empezar al final, preservando entre ellas el orden original.
+6. **Redactar muy brevemente** el siguiente paso. Usar `⛔` solo para dependencias externas confirmadas con el roster `ProductForge` de `team.adoc` (Elias Ferreiro Borreiros también cuenta como miembro); si hay duda, no marcar bloqueo. Comentarios, revisiones y CI pendientes del equipo son trabajo pendiente, no bloqueos.
 
 ## Búsqueda de hilos
 
 - Canal: team `1301738f-827e-48ec-8770-3f0922c1c295`, channel `19:c2d93e0c05834c5f885f7ebbb2a82da8@thread.tacv2`.
 - Usar `scripts/filter_sprint_threads.py` para hacer **una consulta paginada** del canal (último mes; hasta 8 páginas) y cruzar sus mensajes raíz con las claves Jira y las URLs de PR confirmadas. Pasar una opción `--issue-key` por Jira padre y una `--pr JIRA=URL` por cada PR confirmada. El filtro sigue esta precedencia: (1) clave en el asunto, (2) clave en el cuerpo de apertura, (3) URL de una PR asociada.
 - No limitarse a hilos abiertos hoy ni a la fecha de inicio del sprint: un hilo antiguo puede seguir activo. Buscar solo mensajes raíz no eliminados. No inferir relación por similitud temática.
-- Leer en paralelo las respuestas de los hilos coincidentes. Si el script informa cobertura incompleta, indícalo; no presentes «sin hilo» como certeza. Si no hay coincidencia dentro del mes, escribir «Sin hilo en el último mes».
-- No usar `--since` con `channel messages`; filtrar fechas localmente. Empezar con dos páginas y ampliar a cuatro y ocho según haga falta; ignorar fechas anómalas aisladas y comprobar la cobertura con raíces consecutivas anteriores al inicio del periodo. Si ocho páginas no cubren el periodo, informar la limitación.
-- El roster no es un filtro de asociación: puede publicar o responder cualquier miembro del canal. Si se afirma quién pertenece al squad, cotejarlo con `team.adoc`.
+- Leer en paralelo las respuestas de los hilos coincidentes. Si el script informa cobertura incompleta, no presentes la ausencia de coincidencias como certeza. En el formato compacto, omitir `Enlaces` si no hay enlaces confirmados, sin añadir «Sin hilo».
+- No usar `--since` con `channel messages`; filtrar fechas localmente. Empezar con dos páginas y ampliar a cuatro y ocho según haga falta; ignorar fechas anómalas aisladas y comprobar la cobertura con raíces consecutivas anteriores al inicio del periodo. Si ocho páginas no cubren el periodo, no afirmar ausencia de hilos no encontrados.
+- El roster no es un filtro de asociación: puede publicar o responder cualquier miembro del canal. Para decidir si una dependencia es externa, cotejar su responsable con la sección `ProductForge` de `team.adoc`; considerar también miembro a Elias Ferreiro Borreiros aunque no aparezca en el fichero.
 
 ## Salida
 
-Usar una tabla breve en el orden del sprint: **Tarea (Jira) | Prioridad Jira | Estado Jira | PRs y estado | Hilo Teams | Pendiente para completar**. Mostrar la prioridad aunque no determine el orden. Incluir todas las tareas padre abiertas, enlaces Jira/GitHub/Teams y solo el siguiente paso relevante.
+Usar solo este formato, sin introducción ni notas adicionales:
 
-Para Teams, convertir la tabla en lista numerada porque `publish.py` no soporta tablas. Cargar `product-forge-jira`, `product-forge-github` y `product-forge-teams` según corresponda. Aplicar siempre la política vigente de autorización antes de publicar; el destino inicial es `48:notes`. Añadir `🤖 *Mensaje generado con IA*` como última línea y validar con `publish.py --dry-run`.
+```text
+Sprint Status <NOMBRE DEL SPRINT>, <DÍA>
 
-Todas las horas se presentan en `Europe/Madrid`. No modificar Jira, GitHub ni Teams como parte de este informe.
+1. 🟥 [PACMAN-NNN](enlace Jira) Título
+   - Estado: ⚠️ Persona asignada — siguiente pendiente concreto.
+   - Enlaces: [Teams](enlace), [repo#123](enlace PR)
+2. 🟨 [PACMAN-MMM](enlace Jira) Título
+   - Estado: 🕘 Persona asignada — espera revisión del equipo.
+   - Enlaces: [repo#456](enlace PR)
+3. Sin empezar
+   - ⬜ [PACMAN-XXX](enlace Jira) Título
+   - 🟨 [PACMAN-YYY](enlace Jira) Título
+```
+
+- Mantener el orden Jira para tareas iniciadas/en curso; mover las no empezadas a un último grupo `Sin empezar`, conservando su orden. Enlazar cada clave Jira y mostrar prioridad: A++/A+ 🟥, A 🟧, B 🟨, C/D ⬜.
+- `Estado`: `🕘` si el autor espera una acción del equipo (p. ej., revisión de PR); `⚠️` si el asignado tiene que actuar; `🏃‍♂️‍➡️` en progreso; `🫥` sin empezar; `✅` verificado sin pendiente; `⛔` solo bloqueo externo confirmado. Añadir persona asignada (o `Sin asignar`) y un pendiente concreto.
+- Agrupar las tareas sin empezar en el último ítem numerado, con un subbullet por tarea (prioridad, clave Jira y título; sin Estado ni Enlaces). En las demás, incluir `Enlaces` solo si hay hilos o PRs confirmados, separados por comas; rotular PRs `repo#n`. Si Teams no está cubierto, no afirmar que no exista hilo.
+- Cargar `product-forge-jira`, `product-forge-github` y `product-forge-teams` según corresponda. En Teams, usar HTML `<ol>`/`<ul>` anidados, fichero de mensaje y `publish.py --html --dry-run`; respetar autorización/confirmación, destino `48:notes` y cerrar con `<p>🤖 <i>Mensaje generado con IA</i></p>`.
+- Para Teams, escribir el mensaje como HTML con `<ol>` y `<ul>` anidados: el conversor Markdown de `publish.py` aplana las listas anidadas. Escribirlo en un fichero, respetar la política vigente de autorización y confirmación y el destino inicial `48:notes`, terminar con `<p>🤖 <i>Mensaje generado con IA</i></p>` y validar la salida con `publish.py chat --chat 48:notes --message-file <fichero> --html --dry-run`.
+
+Todas las horas se presentan en `Europe/Madrid`. No modificar Jira ni GitHub como parte de este informe; publicar en Teams solo con la autorización y confirmación que correspondan.

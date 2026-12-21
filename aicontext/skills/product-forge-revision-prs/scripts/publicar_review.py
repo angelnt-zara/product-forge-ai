@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Publica una review en GitHub con comentarios en línea (escritura: exige confirmación previa).
+"""Publica una review en GitHub con comentarios en línea.
 
 Lee un JSON con la review y la envía con `gh api` como una única review:
 
@@ -15,8 +15,10 @@ Uso:
 Reglas:
   - `COMMENT`: hallazgos no bloqueantes (no impide el merge).
   - `REQUEST_CHANGES`: hallazgos bloqueantes o preocupantes (🔴, o 🟡 que el usuario considera preocupante).
-  - `APPROVE`: solo con `--autorizado-aprobar`, que el agente pasa únicamente si el usuario ha
-    autorizado de forma explícita la aprobación de esa PR.
+  - La autorización para publicar `COMMENT` o `REQUEST_CHANGES` la determina el flujo llamante;
+    los flujos desatendidos pueden publicarlas sin confirmación por ejecución.
+  - `APPROVE`: solo con `--autorizado-aprobar`, que requiere autorización explícita del usuario
+    para aprobar esa PR concreta.
   - El `body` debe indicar que lo genera un agente (se exige «IA» o «agente»); por convención va como última línea, en cursiva.
   - Los comentarios van sobre líneas del diff (lado nuevo, RIGHT). Si una línea no está en el diff,
     GitHub rechaza la review: pásalo al `body` en vez de a `comments`.
