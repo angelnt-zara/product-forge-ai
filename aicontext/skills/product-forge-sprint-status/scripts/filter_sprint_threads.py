@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -41,8 +42,8 @@ def parse_pr_argument(value: str) -> tuple[str, str]:
     return issue_key, f"https://github.com/{owner.lower()}/{repo.lower()}/pull/{number}"
 
 
-def messages_from_payload(payload: Any) -> tuple[list[dict[str, Any]], bool]:
-    """Accept raw CLI arrays and wrapped JSON output; return messages and truncation flag."""
+def messages_from_payload(payload: Any) -> tuple[list[dict[str, Any]], bool, bool]:
+    """Return messages, truncation flag and whether pagination metadata is known."""
     metadata: dict[str, Any] = {}
     data = payload
     if isinstance(payload, dict):
@@ -53,8 +54,11 @@ def messages_from_payload(payload: Any) -> tuple[list[dict[str, Any]], bool]:
     if not isinstance(data, list):
         raise ValueError("La salida de Teams no contiene una lista de mensajes")
     pagination = metadata.get("pagination") or {}
+    pagination_known = isinstance(pagination, dict) and any(
+        key in pagination for key in ("truncated", "hasNextPage")
+    )
     truncated = bool(pagination.get("truncated") or pagination.get("hasNextPage"))
-    return data, truncated
+    return data, truncated, pagination_known
 
 
 def plain_text(value: str) -> str:
@@ -79,6 +83,64 @@ def message_time(message: dict[str, Any]) -> datetime | None:
         return datetime.fromisoformat(raw.replace("Z", "+00:00")).astimezone(MADRID)
     except ValueError:
         return None
+
+
+def teams_cli_environment(
+    cwd: Path | None = None, environ: dict[str, str] | None = None
+) -> dict[str, str]:
+    """Make the workspace-provided Teams module visible to the child Python."""
+    child_env = dict(os.environ if environ is None else environ)
+    shared_scripts = (cwd or Path.cwd()) / ".opencode" / "skills" / "_shared" / "scripts"
+    if not shared_scripts.is_dir():
+        return child_env
+
+    shared_path = str(shared_scripts.resolve())
+    existing = [
+        entry
+        for entry in child_env.get("PYTHONPATH", "").split(os.pathsep)
+        if entry and entry != shared_path
+    ]
+    child_env["PYTHONPATH"] = os.pathsep.join([shared_path, *existing])
+    return child_env
+
+
+def consecutive_roots_before_period(
+    messages: list[dict[str, Any]], start_date: date
+) -> int:
+    """Count trailing root posts before the period in API order.
+
+    Replies and service events do not break a root streak. An unparseable root
+    does break it because its date cannot prove that the window is covered.
+    """
+    start = datetime.combine(start_date, time.min, tzinfo=MADRID)
+    streak = 0
+    for message in reversed(messages):
+        if message.get("messageType") != "message" or message.get("replyToId"):
+            continue
+        if message.get("deletedDateTime"):
+            continue
+        created = message_time(message)
+        if created is None:
+            break
+        if created < start:
+            streak += 1
+            continue
+        break
+    return streak
+
+
+def comprobar_cobertura(
+    messages: list[dict[str, Any]],
+    start_date: date,
+    source_truncated: bool,
+    pagination_known: bool,
+    input_fixture: bool = False,
+) -> tuple[bool, int]:
+    """Return whether the requested date window is covered and its old-root streak."""
+    roots_before = consecutive_roots_before_period(messages, start_date)
+    boundary_covered = roots_before >= 2
+    source_exhausted = input_fixture or (pagination_known and not source_truncated)
+    return boundary_covered or source_exhausted, roots_before
 
 
 def filter_messages(
@@ -163,7 +225,13 @@ def fetch_messages(top: int, pages: int) -> Any:
         str(pages),
         "--json",
     ]
-    result = subprocess.run(command, capture_output=True, text=True, check=False)
+    result = subprocess.run(
+        command,
+        capture_output=True,
+        text=True,
+        check=False,
+        env=teams_cli_environment(),
+    )
     if result.returncode:
         detail = result.stderr.strip() or result.stdout.strip()
         raise RuntimeError(f"La consulta de Teams falló (código {result.returncode}): {detail[-1200:]}")
@@ -204,22 +272,26 @@ def main() -> int:
             if args.input_json
             else fetch_messages(args.top, args.pages)
         )
-        messages, source_truncated = messages_from_payload(payload)
+        messages, source_truncated, pagination_known = messages_from_payload(payload)
         prs_by_key: dict[str, set[str]] = {}
         for issue_key, pr_url in args.pr:
             prs_by_key.setdefault(issue_key, set()).add(pr_url)
         matches, roots_in_window, scanned, nearest_before, oldest_root = filter_messages(
             messages, [key.upper() for key in args.issue_key], prs_by_key, start_date, today
         )
+        coverage_complete, roots_before = comprobar_cobertura(
+            messages,
+            start_date,
+            source_truncated,
+            pagination_known,
+            input_fixture=args.input_json is not None,
+        )
     except (OSError, ValueError, RuntimeError) as error:
         print(json.dumps({"error": str(error)}, ensure_ascii=False), file=sys.stderr)
         return 1
 
-    window_start = datetime.combine(start_date, time.min, tzinfo=MADRID)
-    boundary_covered = nearest_before is not None and window_start - nearest_before <= timedelta(days=7)
-    capacity_limited = args.input_json is None and scanned >= args.pages * args.top
     limitations = []
-    if source_truncated or capacity_limited or not boundary_covered:
+    if not coverage_complete:
         limitations.append("La cobertura puede estar incompleta; no interpretar la ausencia de coincidencias como ausencia de hilos.")
     output = {
         "period_start_local": start_date.isoformat(),
@@ -228,6 +300,8 @@ def main() -> int:
         "messages_scanned": scanned,
         "oldest_root_in_period_local": oldest_root.isoformat(timespec="seconds") if oldest_root else None,
         "nearest_root_before_period_local": nearest_before.isoformat(timespec="seconds") if nearest_before else None,
+        "consecutive_roots_before_period": roots_before,
+        "coverage_complete": coverage_complete,
         "limitations": limitations,
         "matches": matches,
     }

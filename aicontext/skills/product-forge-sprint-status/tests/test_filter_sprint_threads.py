@@ -1,12 +1,183 @@
 """Pruebas unitarias del cruce de hilos Teams con tareas Jira y PRs."""
 
+import os
 import unittest
 from datetime import date
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from unittest.mock import patch
 
-from scripts.filter_sprint_threads import filter_messages
+from scripts.filter_sprint_threads import (
+    comprobar_cobertura,
+    consecutive_roots_before_period,
+    fetch_messages,
+    filter_messages,
+    messages_from_payload,
+    teams_cli_environment,
+)
 
 
 class FilterSprintThreadsTest(unittest.TestCase):
+    def test_messages_from_payload_tracks_pagination_metadata_presence(self):
+        messages = [{"messageType": "message"}]
+
+        wrapped = messages_from_payload(
+            {
+                "success": True,
+                "data": messages,
+                "metadata": {"pagination": {"hasNextPage": True}},
+            }
+        )
+        raw = messages_from_payload(messages)
+
+        self.assertEqual((messages, True, True), wrapped)
+        self.assertEqual((messages, False, False), raw)
+
+    def test_teams_cli_environment_adds_shared_scripts_and_preserves_existing_paths(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shared = root / ".opencode" / "skills" / "_shared" / "scripts"
+            shared.mkdir(parents=True)
+
+            env = teams_cli_environment(root, {"PYTHONPATH": "/existing/site-packages"})
+
+            self.assertEqual(
+                f"{shared.resolve()}{os.pathsep}/existing/site-packages",
+                env["PYTHONPATH"],
+            )
+
+    def test_teams_cli_environment_does_not_duplicate_shared_scripts(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shared = root / ".opencode" / "skills" / "_shared" / "scripts"
+            shared.mkdir(parents=True)
+            shared_path = str(shared.resolve())
+
+            env = teams_cli_environment(
+                root, {"PYTHONPATH": f"{shared_path}{os.pathsep}/existing"}
+            )
+
+            self.assertEqual(
+                f"{shared_path}{os.pathsep}/existing", env["PYTHONPATH"]
+            )
+
+    def test_fetch_messages_passes_workspace_environment_to_child_process(self):
+        with (
+            patch(
+                "scripts.filter_sprint_threads.teams_cli_environment",
+                return_value={"PYTHONPATH": "/workspace/shared/scripts"},
+            ),
+            patch(
+                "scripts.filter_sprint_threads.subprocess.run",
+                return_value=SimpleNamespace(returncode=0, stdout="{}", stderr=""),
+            ) as run,
+        ):
+            fetch_messages(50, 2)
+
+        self.assertEqual(
+            "/workspace/shared/scripts", run.call_args.kwargs["env"]["PYTHONPATH"]
+        )
+
+    def test_two_consecutive_roots_before_period_certify_window_boundary(self):
+        messages = [
+            {
+                "messageType": "message",
+                "createdDateTime": "2026-12-10T10:00:00Z",
+            },
+            {
+                "messageType": "message",
+                "createdDateTime": "2026-11-20T10:00:00Z",
+            },
+            {
+                "messageType": "message",
+                "createdDateTime": "2026-11-19T10:00:00Z",
+            },
+        ]
+
+        self.assertEqual(2, consecutive_roots_before_period(messages, date(2026, 11, 21)))
+
+    def test_one_outlier_root_before_period_does_not_certify_window_boundary(self):
+        messages = [
+            {
+                "messageType": "message",
+                "createdDateTime": "2026-12-10T10:00:00Z",
+            },
+            {
+                "messageType": "message",
+                "createdDateTime": "2026-11-20T10:00:00Z",
+            },
+            {
+                "messageType": "message",
+                "createdDateTime": "2026-12-09T10:00:00Z",
+            },
+        ]
+
+        self.assertEqual(0, consecutive_roots_before_period(messages, date(2026, 11, 21)))
+
+    def test_truncated_source_is_complete_after_certified_root_boundary(self):
+        messages = [
+            {"messageType": "message", "createdDateTime": "2026-12-10T10:00:00Z"},
+            {"messageType": "message", "createdDateTime": "2026-11-20T10:00:00Z"},
+            {"messageType": "message", "createdDateTime": "2026-11-19T10:00:00Z"},
+        ]
+
+        complete, roots_before = comprobar_cobertura(
+            messages,
+            date(2026, 11, 21),
+            source_truncated=True,
+            pagination_known=True,
+        )
+
+        self.assertTrue(complete)
+        self.assertEqual(2, roots_before)
+
+    def test_truncated_source_without_boundary_remains_incomplete(self):
+        messages = [
+            {"messageType": "message", "createdDateTime": "2026-12-10T10:00:00Z"},
+            {"messageType": "message", "createdDateTime": "2026-11-20T10:00:00Z"},
+        ]
+
+        complete, roots_before = comprobar_cobertura(
+            messages,
+            date(2026, 11, 21),
+            source_truncated=True,
+            pagination_known=True,
+        )
+
+        self.assertFalse(complete)
+        self.assertEqual(1, roots_before)
+
+    def test_exhausted_source_is_complete_without_old_roots(self):
+        messages = [
+            {"messageType": "message", "createdDateTime": "2026-12-10T10:00:00Z"}
+        ]
+
+        complete, roots_before = comprobar_cobertura(
+            messages,
+            date(2026, 11, 21),
+            source_truncated=False,
+            pagination_known=True,
+        )
+
+        self.assertTrue(complete)
+        self.assertEqual(0, roots_before)
+
+    def test_missing_pagination_metadata_does_not_claim_source_exhaustion(self):
+        messages = [
+            {"messageType": "message", "createdDateTime": "2026-12-10T10:00:00Z"}
+        ]
+
+        complete, roots_before = comprobar_cobertura(
+            messages,
+            date(2026, 11, 21),
+            source_truncated=False,
+            pagination_known=False,
+        )
+
+        self.assertFalse(complete)
+        self.assertEqual(0, roots_before)
+
     def test_matches_key_in_title_body_and_confirmed_pr_in_precedence_order(self):
         messages = [
             {

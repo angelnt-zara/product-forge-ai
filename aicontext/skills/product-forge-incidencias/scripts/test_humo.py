@@ -20,6 +20,7 @@ Uso:
 """
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 import tempfile
@@ -301,6 +302,21 @@ def main() -> int:
         and 2 not in barrido.CANALES_CON_MENCION,
         str(barrido.CANALES_CON_MENCION_ESTRICTA),
     )
+    print("6 bis. validación temprana del directorio de salida")
+    try:
+        barrido.validar_directorio_salida("")
+        salida_vacia_rechazada = False
+    except argparse.ArgumentTypeError:
+        salida_vacia_rechazada = True
+    check(
+        "rechaza una salida vacía antes de lanzar el barrido",
+        salida_vacia_rechazada,
+    )
+    with tempfile.TemporaryDirectory() as tmp:
+        check(
+            "acepta un directorio temporal explícito",
+            barrido.validar_directorio_salida(tmp) == Path(tmp),
+        )
 
     print("7. reclamación a otro squad y cuerpo del raíz (05/11/2026)")
     # Dos fallos reales detectados por el usuario:

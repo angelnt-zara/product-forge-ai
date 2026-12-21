@@ -7,7 +7,7 @@ description: "Prepara un resumen muy breve de las tareas del sprint de Product F
 
 ## Algoritmo
 
-1. **Resolver el sprint** del board Product Forge `81970`: usar el activo; si no hay uno iniciado, el futuro que debería iniciarse durante la semana actual. Si no se puede elegir uno inequívocamente por fechas/nombre, aclararlo.
+1. **Resolver el sprint** del board Product Forge `81970`: usar el activo; si no hay uno iniciado, el futuro que debería iniciarse durante la semana actual. En el MCP de Jira, pasar `board_id` (y `sprint_id`) como cadena, por ejemplo `"81970"`. Si no se puede elegir uno inequívocamente por fechas/nombre, aclararlo.
 2. **Obtener las tareas padre** del sprint, paginando Jira. Excluir subtareas (campo `parent` informado o tipo Sub-tarea) y terminales (`Cerrada`/`Closed`, `Accepted`, `Discarded`, `Deployed`). Para las demás, recoger clave, título, estado, prioridad y persona asignada.
 3. **Buscar PRs de cada Jira** en GitHub. Confirmar la asociación mediante clave/título/cuerpo o enlace; descartar coincidencias incidentales. Registrar estado actual y revisar comentarios/threads para resumir solo qué falta: cambios, revisión/aprobación, CI, pruebas, despliegue o dependencia externa.
 4. **Buscar los hilos de Teams en una sola consulta** del último mes en «SQUAD Product Forge 🛠️», filtrar localmente con el script incluido y enlazar los hilos coincidentes. Para cada hilo encontrado, leer sus respuestas antes de resumirlo.
@@ -20,7 +20,7 @@ description: "Prepara un resumen muy breve de las tareas del sprint de Product F
 - Usar `scripts/filter_sprint_threads.py` para hacer **una consulta paginada** del canal (último mes; hasta 8 páginas) y cruzar sus mensajes raíz con las claves Jira y las URLs de PR confirmadas. Pasar una opción `--issue-key` por Jira padre y una `--pr JIRA=URL` por cada PR confirmada. El filtro sigue esta precedencia: (1) clave en el asunto, (2) clave en el cuerpo de apertura, (3) URL de una PR asociada.
 - No limitarse a hilos abiertos hoy ni a la fecha de inicio del sprint: un hilo antiguo puede seguir activo. Buscar solo mensajes raíz no eliminados. No inferir relación por similitud temática.
 - Leer en paralelo las respuestas de los hilos coincidentes. Si el script informa cobertura incompleta, no presentes la ausencia de coincidencias como certeza. En el formato compacto, omitir `Enlaces` si no hay enlaces confirmados, sin añadir «Sin hilo».
-- No usar `--since` con `channel messages`; filtrar fechas localmente. Empezar con dos páginas y ampliar a cuatro y ocho según haga falta; ignorar fechas anómalas aisladas y comprobar la cobertura con raíces consecutivas anteriores al inicio del periodo. Si ocho páginas no cubren el periodo, no afirmar ausencia de hilos no encontrados.
+- No usar `--since` con `channel messages`; filtrar fechas localmente. Empezar con dos páginas y ampliar a cuatro y ocho solo si la salida incluye `coverage_complete: false`; ignorar fechas anómalas aisladas y comprobar la cobertura con raíces consecutivas anteriores al inicio del periodo. Si ocho páginas no cubren el periodo, no afirmar ausencia de hilos no encontrados. `source_truncated` por sí solo no implica incompletitud si la salida certifica dos raíces consecutivas anteriores al periodo.
 - El roster no es un filtro de asociación: puede publicar o responder cualquier miembro del canal. Para decidir si una dependencia es externa, cotejar su responsable con la sección `ProductForge` de `team.adoc`; considerar también miembro a Elias Ferreiro Borreiros aunque no aparezca en el fichero.
 
 ## Salida

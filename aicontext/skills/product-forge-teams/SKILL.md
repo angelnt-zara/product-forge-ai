@@ -46,12 +46,15 @@ Cada llamada se hace **a un solo canal**. Los canales se leen en paralelo, cada 
 
   ```bash
   mkdir -p out
+  TEAM="<GROUP_ID>"
+  CH="<CHANNEL_ID>"
+  export TEAM CH
   xargs -P 8 -I{} sh -c 'python3 -m teams channel replies --team "$TEAM" --channel "$CH" --thread {} --json > out/{}.json 2> out/{}.err' < hilos.txt
   ```
 
   Después procesa los `out/*.json` en local con `jq` (una sola pasada, sin volver a llamar a la API). Comprueba los `.err` no vacíos y relanza **solo** esos hilos, en serie o con `-P 2`: un `.err` no vacío es «respuestas no leídas», nunca «sin respuestas».
 - Usa siempre `--json` para poder inspeccionar `mentions`, `from`, `replyToId`, `webUrl` y fechas. En `mentions`, el nombre de una etiqueta aparece en `mentionText`.
-- **Formato de `channel replies --json`:** devuelve un **objeto** `{parent, replies[]}`, no un array. Los filtros `jq` deben apuntar a `.replies[]` (un filtro que asuma array falla con `Cannot index array`). Inspecciona la salida real antes de filtrar y, si un filtro falla, reintenta sin filtro; un fallo de lectura nunca equivale a «sin respuestas». **Recuerda que esta llamada corta en 50 respuestas**: si el hilo tiene más, usa el script.
+- **Formato de `channel replies --json`:** el CLI devuelve el objeto envuelto como `{"success": true, "data": {"parent": ..., "replies": [...]}, "error": null, ...}`. Antes de clasificar, comprueba `success` y que `error` esté vacío. Los filtros deben apuntar a `.data.replies[]`; el objeto Graph sin envolver usa `.replies[]`. No tratar una ruta vacía o un error de parseo como «sin respuestas»: reintentar sin filtro y declarar el fallo si persiste. **Recuerda que esta llamada corta en 50 respuestas**: si el hilo tiene más, usa el script.
 - Si un canal devuelve el máximo de páginas, es una limitación: avísalo e itera más páginas.
 - Ignora mensajes de sistema, eventos de unión/salida de canal, eventos/grabaciones de reuniones y mensajes eliminados.
 - Las fechas vienen en UTC: conviértelas a `Europe/Madrid` al mostrarlas.

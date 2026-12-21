@@ -86,6 +86,18 @@ CANALES_CON_MENCION = {4, 5, 6, 7}
 CANALES_CON_MENCION_ESTRICTA = {2}
 
 
+def validar_directorio_salida(value: str) -> Path:
+    """Reject an empty or non-directory output path before any network calls."""
+    if not value or not value.strip():
+        raise argparse.ArgumentTypeError(
+            "el directorio de salida no puede estar vacío; crea un directorio temporal explícito"
+        )
+    path = Path(value)
+    if path.exists() and not path.is_dir():
+        raise argparse.ArgumentTypeError(f"la salida existe y no es un directorio: {path}")
+    return path
+
+
 def un_canal(c, desde, dua, workers):
     n, nombre, team, ch, reforzado = c
     filtro = (
@@ -149,7 +161,11 @@ def un_canal(c, desde, dua, workers):
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("desde", help="ISO 8601 UTC, p. ej. 2026-10-17T22:00:00Z")
-    p.add_argument("salida", help="directorio donde dejar un JSON por canal")
+    p.add_argument(
+        "salida",
+        type=validar_directorio_salida,
+        help="directorio donde dejar un JSON por canal (no puede estar vacío)",
+    )
     p.add_argument("--canales", default="")
     p.add_argument("--workers-hilo", type=int, default=8)
     p.add_argument("--workers-canal", type=int, default=15)
@@ -170,7 +186,7 @@ def main() -> int:
         pedidos = {int(x) for x in a.canales.split(",") if x.strip()}
         seleccion = [c for c in CANALES if c[0] in pedidos]
 
-    salida = Path(a.salida)
+    salida = a.salida
     salida.mkdir(parents=True, exist_ok=True)
 
     # Validar la política compartida antes de iniciar las lecturas costosas. Si
