@@ -250,6 +250,48 @@ Cuándo **no** se pone ⛔:
 - Un ticket ITSMECOM cuyos últimos comentarios indican que ya está corregido y solo falta cerrar se mantiene pendiente, se anota en el motivo y no se infla su criticidad.
 - Si el ticket de Jira citado en un hilo figura resuelto o cerrado, **el hilo se omite** por la regla de verificación cruzada (ver «Hilos que citan un ITSMECOM»), no se lista como pendiente.
 
+## Prioridad para la daily combinada
+
+Esta escala se usa **solo en la sección de incidencias del guion combinado de daily**. No sustituye la criticidad de cuatro niveles del informe independiente ni el estado de atención (🫥/🏃‍♂️‍➡️/📅/⛔/✅). En el guion combinado se escribe el nivel por nombre: `Muy grave`, `Grave`, `Importante`, `Normal` o `Poco prioritaria`.
+
+### Reglas de precedencia
+
+Aplica la señal más alta respaldada por evidencia. Una señal inferior no rebaja otra superior:
+
+1. **Muy grave** si se confirma cualquiera de estas señales:
+   - El problema afecta a la web pública de Irlanda.
+   - Hay pérdida efectiva de venta en un entorno de venta: el producto debía venderse, pero no se puede comprar por visibilidad, fallo o rotura.
+   - Afecta a más de **100 productos**.
+2. **Potencialmente masivo**: si hay dudas razonables sobre si se superan los 100 productos, mostrarlo como `Muy grave — alcance potencialmente masivo (por confirmar)` en el bloque prioritario. No afirmar que supera el umbral; el equipo debe validar el alcance.
+3. **Grave** si no hay señal de muy grave y el problema afecta a **Stage**, o causa una afectación significativa a la imagen/contenido editorial.
+4. **Importante** para afectación confirmada en producción, acotada y sin pérdida de venta, alcance masivo ni impacto editorial significativo; también si la recurrencia eleva un caso normal.
+5. **Normal** para casos puntuales y acotados sin impacto confirmado en la venta ni afectación editorial significativa.
+6. **Poco prioritaria** para un caso aislado limitado a PREINT, sin pérdida de venta ni impacto editorial significativo.
+
+El número exacto de productos y el entorno se toman de la evidencia disponible, no del título del hilo. No extrapoles que “muchos” significa más de 100. Si faltan datos sobre entorno, venta o alcance y el caso podría ser grave, añádelo a `Por confirmar` con el dato concreto pendiente; no lo escondas en los recuentos de baja prioridad.
+
+### Recurrencia
+
+- Usa el mes natural en `Europe/Madrid`, desde las 00:00 del primer día del mes hasta el momento de la ejecución.
+- Hay recurrencia si se identifican **dos o más incidencias distintas abiertas (creadas) por la misma causa** dentro de ese periodo. Los casos que se resolvieron después cuentan como antecedentes; un caso creado antes del mes no cuenta como nueva ocurrencia solo por tener actividad este mes.
+- Un hilo y el ITSMECOM que describe el mismo caso cuentan como **una sola incidencia**; nuevas respuestas o actualizaciones de ese caso tampoco crean una recurrencia adicional.
+- La causa común la decide el agente a partir del diagnóstico y la evidencia; no agrupes por similitud de título únicamente. Si no se puede establecer, deja constancia de la duda y no cuentes recurrencia confirmada.
+- La recurrencia eleva un nivel la prioridad, con tope en `Muy grave`. Mantén visible que el ascenso se debe a recurrencia.
+
+### Foco y presentación
+
+- Si existe al menos una incidencia `Muy grave` o `Grave` —incluidos los casos potencialmente masivos por confirmar—, desarrolla esas incidencias y da solo el recuento por nivel del resto.
+- Si no hay ninguna `Muy grave` ni `Grave`, muestra las incidencias `Importantes`, `Normales` y `Poco prioritarias` en formato compacto, ordenadas por nivel y antigüedad.
+- Conserva por elemento el estado de atención existente como campo distinto de la prioridad. No traduzcas automáticamente la escala de cinco niveles a los cuatro emojis del informe independiente.
+
+Casos frontera para validar la aplicación:
+
+- 100 productos no activa por sí solo el umbral masivo; 101 sí. Si hay duda razonable y no se puede descartar que sean 101 o más, es `Muy grave — alcance potencialmente masivo (por confirmar)`.
+- Dos tickets/hilos por la misma causa creados en el mes cuentan como recurrencia aunque uno ya esté resuelto. El hilo y el ITSMECOM que documentan el mismo caso cuentan una sola vez.
+- Un antecedente de otro mes no cuenta como recurrencia del mes actual por tener comentarios recientes.
+- Un caso puntual en PREINT sin impacto de venta/editorial es `Poco prioritaria`; un caso en Stage es `Grave`, salvo que una señal de `Muy grave` prevalezca.
+- Una incidencia en la web pública de Irlanda es `Muy grave`; una pérdida confirmada de venta o afectación a más de 100 productos también lo es, con independencia de que exista otra señal menor.
+
 ## Criticidad (1º emoji)
 
 | Emoji | Nivel |

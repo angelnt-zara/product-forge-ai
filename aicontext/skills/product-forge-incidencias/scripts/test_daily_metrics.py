@@ -1,0 +1,109 @@
+"""Pruebas del registro agregado de métricas de daily, sin acceso a red."""
+
+from __future__ import annotations
+
+import json
+import stat
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from io import StringIO
+from pathlib import Path
+from unittest.mock import patch
+
+import daily_metrics
+
+
+def record_fixture() -> dict:
+    payload = daily_metrics.template_record()
+    payload["started_at"] = "2026-12-21T09:00:00+01:00"
+    payload["finished_at"] = "2026-12-21T09:01:00+01:00"
+    for step in payload["steps"]:
+        step["outcome"] = "success"
+        step["duration_ms"] = 100
+        step["duration_quality"] = "measured"
+    return payload
+
+
+class DailyMetricsTest(unittest.TestCase):
+    def test_template_has_all_steps_and_no_content_fields(self):
+        template = daily_metrics.template_record()
+
+        self.assertEqual(
+            list(daily_metrics.STEP_NAMES),
+            [step["name"] for step in template["steps"]],
+        )
+        self.assertNotIn("title", template)
+        self.assertTrue(
+            all(set(step) == daily_metrics.STEP_FIELDS for step in template["steps"])
+        )
+
+    def test_validate_adds_run_id_and_calculates_total_duration(self):
+        normalized = daily_metrics.validate_record(record_fixture())
+
+        self.assertEqual(60_000, normalized["total_duration_ms"])
+        self.assertRegex(normalized["run_id"], daily_metrics.RUN_ID_PATTERN)
+
+    def test_rejects_free_text_fields_and_incomplete_steps(self):
+        with self.assertRaises(daily_metrics.MetricsError):
+            daily_metrics.validate_record({**record_fixture(), "jira_key": "ITSMECOM-123"})
+
+        incomplete = record_fixture()
+        incomplete["steps"].pop()
+        with self.assertRaises(daily_metrics.MetricsError):
+            daily_metrics.validate_record(incomplete)
+
+        with self.assertRaises(daily_metrics.MetricsError):
+            daily_metrics.validate_record(
+                {**record_fixture(), "publication": {"message": "private"}}
+            )
+
+    def test_rejects_unmeasured_duration_values(self):
+        payload = record_fixture()
+        payload["steps"][0]["duration_quality"] = "unavailable"
+
+        with self.assertRaises(daily_metrics.MetricsError):
+            daily_metrics.validate_record(payload)
+
+    def test_appends_jsonl_without_overwriting_and_rejects_duplicate_run_id(self):
+        first = daily_metrics.validate_record(
+            {**record_fixture(), "run_id": "11111111-1111-4111-8111-111111111111"}
+        )
+        second = daily_metrics.validate_record(
+            {**record_fixture(), "run_id": "22222222-2222-4222-8222-222222222222"}
+        )
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            path = Path(temporary_directory) / "deliverables" / "metrics.jsonl"
+
+            daily_metrics.append_record(path, first)
+            daily_metrics.append_record(path, second)
+
+            lines = path.read_text(encoding="utf-8").splitlines()
+            self.assertEqual(2, len(lines))
+            self.assertEqual(first["run_id"], json.loads(lines[0])["run_id"])
+            self.assertEqual(second["run_id"], json.loads(lines[1])["run_id"])
+            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
+
+            with self.assertRaises(daily_metrics.MetricsError):
+                daily_metrics.append_record(path, first)
+
+    def test_cli_prints_template_and_appends_stdin_record(self):
+        template_stdout = StringIO()
+        with redirect_stdout(template_stdout):
+            self.assertEqual(0, daily_metrics.main(["--template"]))
+        payload = json.loads(template_stdout.getvalue())
+        payload["started_at"] = "2026-12-21T09:00:00+01:00"
+        payload["finished_at"] = "2026-12-21T09:00:01+01:00"
+
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            path = Path(temporary_directory) / "metrics.jsonl"
+            stdout = StringIO()
+            with patch("sys.stdin", StringIO(json.dumps(payload))), redirect_stdout(stdout):
+                self.assertEqual(0, daily_metrics.main(["--output", str(path)]))
+
+            self.assertIn("Métricas guardadas:", stdout.getvalue())
+            self.assertEqual(1, len(path.read_text(encoding="utf-8").splitlines()))
+
+
+if __name__ == "__main__":
+    unittest.main()

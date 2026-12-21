@@ -5,9 +5,9 @@ description: Flujo de temas pendientes del squad Products Forge.
 
 # Product Forge: incidencias pendientes (Teams + Jira)
 
-> **Invocación explícita obligatoria:** esta skill solo se ejecuta cuando el usuario la pide de forma explícita. No la cargues ni ejecutes por inferencia, por coincidencia con la descripción ni desde otra skill o subagente. Si no está claro que la petición sea explícita, no la ejecutes por inferencia; pide una instrucción clara sin iniciar el flujo.
+> **Invocación explícita obligatoria:** esta skill solo se usa cuando el usuario pide expresamente incidencias/temas pendientes o una daily. Excepción autorizada: `product-forge-scrum-master` puede cargarla como fuente de datos de incidencias cuando el usuario pide explícitamente el guion combinado de daily. Esa excepción es manual, no permite invocación por inferencia ni por otro agente/subagente y no autoriza cron.
 
-Flujo para obtener los temas pendientes del squad Products (Product Forge): hilos de Teams que mencionan al squad —incluidos los canales de soporte de API Storefront y de implantación por cadena, filtrados por mención a Storefront y URL de API de Producto— y tickets ITSMECOM abiertos. Al completar el informe, lo publica automáticamente en Teams por defecto. Lo ejecuta el agente principal `product-forge-pana`: **un único proceso barre Teams; el agente consulta Jira, clasifica, compone el informe y publica**.
+Flujo para obtener los temas pendientes del squad Products (Product Forge): hilos de Teams que mencionan al squad —incluidos los canales de soporte de API Storefront y de implantación por cadena, filtrados por mención a Storefront y URL de API de Producto— y tickets ITSMECOM abiertos. En la invocación independiente conserva su informe actual y lo ejecuta `product-forge-pana`. En el guion combinado de daily sirve como fuente de incidencias para `product-forge-scrum-master`, que compone el informe junto al sprint.
 
 Escanear y publicar son el mismo flujo: el modo predeterminado es **no interactivo** y publica automáticamente al terminar. El usuario ha autorizado de forma recurrente la publicación de este informe en el chat de grupo **[INCIDENCIAS] Product Forge 🛠️** (`19:c464808cd0a54e2ba8ee742d995f2341@thread.v2`); esta autorización no requiere confirmación por ejecución. No uses `question` ni detengas el flujo para resolver dudas: anótalas en el bullet correspondiente o, si no hay bloque defendible, al final del informe. Si el prompt especifica otro destino, publícalo allí; si pide **solo una preview**, muestra el borrador exacto y no lo envíes. Si pide expresamente modo interactivo, sigue esa indicación. No publiques si falla una fuente crítica, falta autenticación o no se puede validar con seguridad el mensaje; deja constancia del motivo.
 
@@ -28,6 +28,32 @@ Tres scripts más completan el flujo, y cada uno existe por un motivo medido:
 
 - Solo escaneo: "temas pendientes", "hilos pendientes", "incidencias pendientes", "hilos sin responder", "escanea los canales", "ITSMECOM", "qué tenemos en Incidencias".
 - Publicación automática por defecto al ejecutar este flujo. El prompt puede indicar otro destino o pedir solo una preview/no publicación.
+
+## Uso como fuente de incidencias para la daily
+
+Solo el agente `product-forge-scrum-master` usa este modo, y solo cuando el usuario pide explícitamente el guion combinado. El Scrum Master conserva la clasificación y la redacción; no se crea un segundo proceso de extracción.
+
+- Haz un único barrido de los 16 canales desde el primer día del mes natural en `Europe/Madrid`, convertido a ISO UTC para `barrido.py`. Usa los hilos creados en el mes como contexto de recurrencia. Para los pendientes actuales aplica la ventana habitual: raíz creada en los últimos 7 días o raíz anterior con última actividad en los últimos 7 días. Los hilos creados este mes sin actividad reciente pueden servir de antecedente de recurrencia, pero no se presentan como pendientes actuales.
+- Durante el piloto, deja que `/product-forge-sprint-status` haga su propia consulta de raíces del canal del sprint y lea en paralelo las respuestas de los hilos coincidentes. Esa posible lectura repetida del canal se registra en las métricas; no la optimices ni modifiques el extractor antes de revisar los datos del piloto.
+- En Jira combina en una búsqueda paginada los casos abiertos de la ventana normal con los tickets creados en el mes, aunque estén cerrados, para usarlos como antecedentes de recurrencia. Mantén los filtros de alcance y equipo asignado de la consulta existente. Usa una única JQL de esta forma y pagina hasta cubrir `total`:
+
+  ```jql
+  project = ITSMECOM AND labels = C-PacmanProduct
+    AND "Equipo Asignado" in (jsdsoportepacman)
+    AND issuetype in (Incidente, "Solicitud de servicio")
+    AND (
+      (status not in (Resolved, Cerrado, Cancelado)
+        AND (created >= <ventana_activa> OR updated >= <ventana_activa>))
+      OR created >= <inicio_mes>
+    )
+  ORDER BY created ASC
+  ```
+
+  Los cerrados sirven solo como antecedentes; no vuelven al bloque de pendientes. Lee comentarios históricos únicamente para los candidatos a misma causa.
+- Aplica la escala de cinco niveles y las reglas de recurrencia de [clasificacion.md](clasificacion.md). El informe combinado desarrolla Muy graves y Graves si existen; si no, presenta los niveles restantes de forma compacta.
+- En este modo el destino de pruebas es `48:notes`, pero preparar la daily no equivale a autorizar su envío. Publica solo si el usuario pide expresamente publicar en ese chat para esa ejecución; valida primero el fichero exacto con `product-forge-teams/scripts/publish.py chat --chat 48:notes --message-file <fichero> --html --dry-run`. No se hereda la autorización del informe independiente.
+- Registra métricas agregadas de cada etapa con `scripts/daily_metrics.py` en `app-pacman/runtimes/products/.aicontext/deliverables/product-forge-daily-metrics.jsonl`. Parte de `--template`, registra todos los pasos y marca como `skipped` los no ejecutados; actualiza `finished_at` al terminar. El registro no contiene textos, claves, URLs, nombres ni informes. Si falla una fuente, registra el error como contador/outcome sin volcar su mensaje ni contenido; si falla el propio registro, informa la limitación y continúa con el informe.
+- No programes jobs ni cambies `docs/scheduled-jobs` durante el piloto manual.
 
 ## Parámetros
 

@@ -78,8 +78,9 @@ La fase inicial será manual, con destino de pruebas `48:notes`; no se configura
 - **How**:
   - Conservar board, selección del sprint, orden Jira, datos de PR y correlación con hilos tal como están.
   - Distinguir salida independiente de salida integrada: en la daily, devolver el bloque `Sprint Status` sin imponer que sea la única salida total; conservar su formato compacto y las listas HTML anidadas al publicarlo en Teams.
+  - Mantener la consulta de Teams del sprint como está durante el piloto, aunque el barrido de incidencias ya haya leído ese canal. Registrar ambas etapas por separado; consolidarlas solo después de medir.
 - **Binding constraints**:
-  - No volver a consultar datos que el flujo de incidencias ya haya obtenido si sirven para la composición; cada consulta de sprint/PR debe mantenerse en el flujo actual.
+  - No crear ni cambiar scripts de adquisición de Teams/Jira/GitHub antes de evaluar las métricas manuales.
   - No reordenar tareas por prioridad ni inferir bloqueos externos.
 - **Depends on**: Ninguna; trabajar en este repositorio.
 - **Exit Criteria**:
@@ -164,7 +165,7 @@ La fase inicial será manual, con destino de pruebas `48:notes`; no se configura
 | Regresión de asociación Jira/PR ↔ hilos del sprint | Unitario | Fixtures locales de `filter_sprint_threads.py` | Suite `tests/` pasa y la salida conserva cobertura y precedencia existentes. |
 | Matriz de severidad y recurrencia mensual | Manual con casos de prueba documentados; automatizar solo si la clasificación se convierte en código determinista | Casos sintéticos: contexto, recuento, causa, estado y fechas | Cada caso obtiene nivel esperado; antecedentes resueltos elevan recurrencia pero no aparecen como pendientes. |
 | Registro por etapas | Unitario sobre `daily_metrics.py` y revisión de una ejecución manual | JSONL en `deliverables/`, sin datos de contenido | Cada ejecución queda parseable; los campos sin evidencia se marcan no medidos; el helper rechaza claves, textos, nombres y URLs y no trunca registros previos. |
-| Integración de los dos bloques en el agente Scrum Master | Exploratorio manual | MCP Jira/GitHub/Teams autenticados y sprint activo; informe inspeccionado antes de publicar | Un informe único y coherente, sin duplicar consultas; limitaciones visibles. |
+| Integración de los dos bloques en el agente Scrum Master | Exploratorio manual | MCP Jira/GitHub/Teams autenticados y sprint activo; informe inspeccionado antes de publicar | Un informe único y coherente; llamadas separadas de incidencias y sprint reflejadas en métricas; limitaciones visibles. |
 | Salida Teams al chat de pruebas | Dry-run y envío manual autorizado | `48:notes`; HTML del mensaje y `publish.py` | `--dry-run` valida el mensaje; solo un envío autorizado llega al chat de pruebas. |
 
 ---

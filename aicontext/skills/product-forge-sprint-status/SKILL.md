@@ -25,7 +25,7 @@ description: "Prepara un resumen muy breve de las tareas del sprint de Product F
 
 ## Salida
 
-Usar solo este formato, sin introducción ni notas adicionales:
+Cuando se use la skill de forma independiente, usar solo este formato, sin introducción ni notas adicionales. En el guion combinado, incluir este bloque como segunda sección después de incidencias, sin exigir que sea la única salida total:
 
 ```text
 Sprint Status <NOMBRE DEL SPRINT>, <DÍA>
@@ -46,5 +46,7 @@ Sprint Status <NOMBRE DEL SPRINT>, <DÍA>
 - Agrupar las tareas sin empezar en el último ítem numerado, con un subbullet por tarea (prioridad, clave Jira y título; sin Estado ni Enlaces). En las demás, incluir `Enlaces` solo si hay hilos o PRs confirmados, separados por comas; rotular PRs `repo#n`. Si Teams no está cubierto, no afirmar que no exista hilo.
 - Cargar `product-forge-jira`, `product-forge-github` y `product-forge-teams` según corresponda. En Teams, usar HTML `<ol>`/`<ul>` anidados, fichero de mensaje y `publish.py --html --dry-run`; respetar autorización/confirmación, destino `48:notes` y cerrar con `<p>🤖 <i>Mensaje generado con IA</i></p>`.
 - Para Teams, escribir el mensaje como HTML con `<ol>` y `<ul>` anidados: el conversor Markdown de `publish.py` aplana las listas anidadas. Escribirlo en un fichero, respetar la política vigente de autorización y confirmación y el destino inicial `48:notes`, terminar con `<p>🤖 <i>Mensaje generado con IA</i></p>` y validar la salida con `publish.py chat --chat 48:notes --message-file <fichero> --html --dry-run`.
+
+En la daily combinada, `48:notes` es solo el destino piloto. La generación del borrador y el `--dry-run` no autorizan un envío; exigir petición explícita de publicación para esa ejecución.
 
 Todas las horas se presentan en `Europe/Madrid`. No modificar Jira ni GitHub como parte de este informe; publicar en Teams solo con la autorización y confirmación que correspondan.
