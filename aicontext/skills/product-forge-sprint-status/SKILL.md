@@ -1,5 +1,5 @@
 ---
-name: product-forge-daily
+name: product-forge-sprint-status
 description: "Prepara un resumen muy breve de las tareas del sprint de Product Forge, sus PRs, hilos de Teams y lo que falta para completarlas. Úsala para revisar el sprint o preparar/publicar el repaso de la daily."
 ---
 
