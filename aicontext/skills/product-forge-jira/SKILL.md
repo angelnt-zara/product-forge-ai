@@ -14,16 +14,50 @@ Referencia técnica reutilizable para consultar Jira. No contiene criterios de n
   - `jira_get_issue`: detalle de un ticket (sin comentarios ni changelog; para los comentarios usa `jira_get_issue_comments`).
 - **Alternativa:** si el MCP falla, usa el CLI (skill `/jira-cli`) con la misma consulta.
 - Si falla la autenticación o la herramienta no está disponible, indícalo como limitación en lugar de inventar datos.
+- El MCP puede devolver campos adicionales aunque se pase `fields`. **Aplicar siempre `Proyección compacta` dentro de `execute` antes de devolver cualquier respuesta Jira al contexto**; no retornar `response`, `response.result` ni páginas crudas.
 
 ## Búsqueda (`jira_search`)
 
-- Devuelve **10 resultados por página**. Comprueba siempre `total` y pagina con `start_at` hasta cubrirlo; no des por completo un resultado que solo trae la primera página.
+- Devuelve **10 resultados por página por defecto**; si la herramienta admite `limit`, pedir hasta 100 y comprobar siempre `total`, paginando con `start_at` solo si hace falta. No des por completa una búsqueda que solo trae una página.
 - Para repartir resultados por tipo de ticket, lanza la consulta una vez por tipo añadiendo `AND issuetype = <tipo>` (los nombres con espacios van entrecomillados, p. ej. `"Solicitud de servicio"`) en lugar de filtrar a posteriori.
 - Las consultas independientes pueden lanzarse en paralelo.
 
+## Proyección compacta de respuestas MCP
+
+La proyección es una **regla única para todos los flujos Jira**. La skill de negocio decide qué campos necesita; esta referencia define qué devolver. Preservar el orden de Jira y solo la paginación necesaria (`start_at`, `max_results`, `total`, `is_last`). Mantener los valores `null` de los campos seleccionados cuando indiquen que el dato falta; descartar todo campo no seleccionado.
+
+- **Página de `jira_search`/`jira_get_project_issues`:** proyectar solo `key` y los campos requeridos por el flujo. Para la búsqueda combinada de incidencias Product Forge, solicitar `summary,status,issuetype,assignee,created,updated,priority,customfield_18260`; devolver `summary`, `status.name/category`, `issue_type.name/subtask`, `assignee.display_name`, fechas, `priority.name` y `custom_fields.customfield_18260.name`. Para verificación de ITSMECOM citado, solicitar solo `status,customfield_18260` y devolver `key,status.name,custom_fields.customfield_18260.name`. Pedir hasta 100 resultados por página si la herramienta lo admite y paginar hasta `total`. No propagar `id`, URL REST, descripción, reporter, project, labels, componentes, versiones, enlaces, comentarios vacíos, worklogs, perfiles/avatares ni otros datos auxiliares.
+- **Resolución de sprint:** en `jira_get_sprints_from_board`, solicitar estado/paginación requeridos y proyectar solo `id,name,state,start_date,end_date` y paginación; descartar objetivo y demás metadatos si el flujo solo necesita elegir el sprint.
+- **Issues de sprint:** en `jira_get_sprint_issues`, solicitar `summary,status,issuetype,parent,priority,assignee` y pedir hasta 100 resultados por página si se admite. Proyectar `key,summary,status.name/category,issue_type.name/subtask,parent.key,priority.name,assignee.display_name`, orden recibido y paginación. No incluir descripciones, fechas, labels, comentarios, worklogs ni enlaces.
+- **Comentarios:** primer request con `max_results=1` para obtener solo `total` (descartar su cuerpo dentro de `execute`); segundo request con `start_at=max(0,total - 3), max_results=3`. Devolver `total` y solo `created`, el nombre de autor (`displayName` o `name`) y `body` de esos tres comentarios. Si `total=0`, no hacer el segundo request. No incluir IDs internos, avatares, `renderedBody` duplicado ni el resto de la página.
+- **Detalle (`jira_get_issue`):** no solicitarlo si búsqueda/comentarios bastan; si falta un dato esencial, pasar `fields` explícitos y proyectar solo esos campos. No pedir `*all` ni `changelog` por defecto.
+
+Ejemplo para una página de búsqueda; adaptar el mapa al conjunto mínimo del flujo, no copiar todos los campos del ejemplo a otras consultas:
+
+```js
+const response = await tools.jira.jira_search({ jql, fields, start_at, limit: 100 });
+const page = response.result ?? response;
+return {
+  total: page.total,
+  start_at: page.start_at,
+  max_results: page.max_results,
+  issues: page.issues.map((issue) => ({
+    key: issue.key,
+    summary: issue.summary,
+    status: { name: issue.status?.name, category: issue.status?.category },
+    issue_type: { name: issue.issue_type?.name, subtask: issue.issue_type?.subtask },
+    assignee: issue.assignee?.display_name ?? null,
+    created: issue.created,
+    updated: issue.updated,
+    priority: issue.priority?.name ?? null,
+    assigned_team: issue.custom_fields?.customfield_18260?.name ?? null,
+  })),
+};
+```
+
 ## Lectura de un ticket (`jira_get_issue`)
 
-- **Lee SIEMPRE los comentarios** de cada ticket con `jira_get_issue_comments` (o el CLI), también si `jira_search` ya devuelve la descripción: ni la búsqueda ni `jira_get_issue` traen los comentarios (llegan vacíos). El `changelog` (histórico de estados/asignaciones) tampoco llega con `expand=changelog`: si hace falta, indícalo como limitación. Los **últimos comentarios** reflejan el estado real mejor que la descripción original (causa ya identificada, corrección aplicada, ticket pendiente solo de cierre) y deben condicionar la criticidad y la descripción de cada línea. Si no puedes leerlos, indícalo como limitación.
+- **Lee comentarios solo dentro del alcance del flujo que consulta Jira.** `jira_get_issue_comments` es necesario cuando el flujo clasifica el estado real de un ticket; no amplíes la lectura a todos los resultados de una búsqueda ni a tickets cerrados o fuera de la cola si el flujo solo necesita verificar estado/equipo. En la daily, sigue `/product-forge-daily-report` y `/product-forge-incidencias`: comentarios solo de tickets abiertos pertinentes y aplica la sección `Proyección compacta` para obtener los recientes. El `changelog` (histórico de estados/asignaciones) tampoco llega con `expand=changelog`; si hace falta y no está disponible, indícalo como limitación.
 - Si hay muchos comentarios, pondera los que mencionan a Pacman, Products o Adapter. Sin comentarios, usa la descripción.
 - Campos habituales: clave, título (`summary`), tipo, estado, asignado, fecha de creación. No inventes ninguno.
 - Fechas en UTC: conviértelas a `Europe/Madrid` al mostrarlas.

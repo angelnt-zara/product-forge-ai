@@ -19,7 +19,7 @@ description: >-
 - Lee el índice una vez, selecciona todos los candidatos y pide su texto en **una sola invocación** de `scripts/detalle.py`. Incluye los candidatos de la daily compartida; usa el detalle local, no otra lectura de Teams. Revisa también los metadatos `excluidos` y conserva incertidumbres de relevancia.
 - Aplicar la relevancia por canal de `clasificacion.md`; `barrido.py`/`extract_channel.py` implementan esos filtros.
 - Jira: búsqueda combinada y paginada de abiertos de la ventana activa más tickets creados en el mes. Para ITSMECOM citado, reutiliza resultados existentes y consulta los que falten por estado y equipo asignado. Un ticket fuera de `jsdsoportepacman` no se lista ni se clasifica. Comentarios recientes solo de abiertos pertinentes; descripción únicamente si falta información esencial.
-- JQL independiente: abiertos de los últimos 7 días. JQL daily: misma consulta más los tickets creados desde el día 1 del mes, aunque estén cerrados:
+- JQL independiente: abiertos de los últimos 7 días. JQL daily: misma consulta más los tickets creados desde el día 1 del mes, aunque estén cerrados. Incluir `priority` porque la clasificación de las solicitudes de servicio la necesita:
 
   ```jql
   project = ITSMECOM AND labels = C-PacmanProduct
@@ -30,9 +30,9 @@ description: >-
   ORDER BY created ASC
   ```
 
-  Solicitar solo `summary,status,issuetype,assignee,created,updated,customfield_18260` y paginar hasta `total`.
+  Aplicar la selección de campos, paginación y proyección de `/product-forge-jira`.
 - PRs: usa `scripts/prs.py` en lote para los hilos candidatos. Deduplica por repositorio y número; `DESCONOCIDO` no permite concluir que la PR esté cerrada o aprobada. No revises diffs ni emitas veredictos de revisión.
-- ITSMECOM citado: `scripts/itsmecom.py` extrae claves del barrido sin releer Teams; verificar por estado y equipo, nunca por etiquetas. No duplicar el hilo y su ticket si son el mismo asunto.
+- ITSMECOM citado: `scripts/itsmecom.py` extrae claves del barrido sin releer Teams; verificar por estado y equipo, nunca por etiquetas. Reutilizar la búsqueda principal y seguir `/product-forge-jira` para las claves ausentes. No duplicar el hilo y su ticket si son el mismo asunto.
 
 ## Cierre y memoria
 

@@ -17,9 +17,9 @@ description: >-
 ## Flujo
 
 1. Crear un temporal bajo `$PWD/.aicontext/deliverables/`; guardar plantilla v4 y `started_at`.
-2. En paralelo: sprint activo del board `81970`, búsqueda ITSMECOM y un `barrido.py` compartido desde la fecha local más antigua entre hoy−30 días y el primer día del mes, convertida a UTC.
-3. Obtener issues padre y buscar PRs una vez por clave. Filtrar raíces de sprint offline desde el snapshot; seleccionar incidencias y raíces de sprint y llamar a `detalle.py` una sola vez con su unión.
-4. Verificar claves ITSMECOM citadas por estado y `Equipo Asignado`; leer los tres comentarios más recientes de tickets abiertos pertinentes. No confiar en `orderBy=-created`: usar el total y `startAt = total - 3`. Descripción solo si falta información esencial. Deduplicar PRs; leer checks una vez por PR abierta única del sprint.
+2. En paralelo: sprint activo del board `81970`, búsqueda ITSMECOM según `/product-forge-incidencias` y un `barrido.py` compartido desde la fecha local más antigua entre hoy−30 días y el primer día del mes, convertida a UTC. Para obtención, paginación y compactación de Jira, seguir `/product-forge-jira` y las skills fuente; no devolver payloads Jira completos al contexto.
+3. Obtener issues padre según `/product-forge-sprint-status` y buscar PRs una vez por clave. Filtrar raíces de sprint offline desde el snapshot; seleccionar incidencias y raíces de sprint y llamar a `detalle.py` una sola vez con su unión.
+4. Verificar claves ITSMECOM citadas por estado y `Equipo Asignado`, reutilizando los resultados de la búsqueda principal y consultando solo las claves ausentes. Leer comentarios solo de tickets abiertos pertinentes y usar `/product-forge-jira` para recuperar los tres más recientes. No leer comentarios de tickets cerrados o fuera de la cola si solo se necesita verificar estado/equipo. Descripción solo si falta información esencial. Deduplicar PRs; leer checks una vez por PR abierta única del sprint.
 5. Clasificar y decidir cierres con Jira y los propios hilos. No consultar el chat de Incidencias ni informes anteriores; no modificar la memoria de omitidos.
 6. Redactar un único mensaje Markdown plano —sin tablas ni listas anidadas— con `Daily Product Forge · <fecha>`, `Incidencias` y `Sprint Status <nombre>, <día>`, en ese orden. Última línea: `🤖 *Mensaje generado con IA*`. No guardar fichero HTML; `publish.py` genera el render HTML transitorio para Teams.
 7. Guardar `daily-product-forge-<fecha>.md` y validar una vez:
