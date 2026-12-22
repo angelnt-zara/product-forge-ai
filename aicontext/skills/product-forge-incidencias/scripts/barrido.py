@@ -25,8 +25,10 @@ Opciones:
 
 Ademas de canal_NN.json, deja en el directorio de salida:
     indice.txt            UNA linea por hilo visible de los canales (~13 KB).
-                          Omite hilos de la memoria compartida sin actividad nueva.
-                          Es lo que debe leer el agente para clasificar.
+                           Omite hilos de la memoria compartida sin actividad nueva.
+                           Es lo que debe leer el agente para clasificar.
+    metricas de consola    llamadas GET, páginas correctas, reintentos y duración
+                           de la lectura auxiliar de la memoria compartida.
     detalle.py            helper para sacar el texto integro de los hilos
                           candidatos SIN volver a llamar a Teams.
 
@@ -100,6 +102,7 @@ def validar_directorio_salida(value: str) -> Path:
 
 def un_canal(c, desde, dua, workers):
     n, nombre, team, ch, reforzado = c
+    metricas = ec.RequestStats()
     filtro = (
         (lambda t: bool(ec.MENCIÓN_SF.search(t) and ec.URL_PRODUCTO.search(t)))
         if reforzado
@@ -123,6 +126,7 @@ def un_canal(c, desde, dua, workers):
             desde_ultima_actividad=dua,
             workers=workers,
             excluidos_out=excluidos,
+            request_stats=metricas,
         )
         return {
             "canal": n,
@@ -144,6 +148,7 @@ def un_canal(c, desde, dua, workers):
             "excluidos": excluidos,
             "segundos": round(time.monotonic() - t0, 1),
             "error": None,
+            "metricas": metricas.snapshot(),
         }
     except Exception as exc:
         return {
@@ -155,6 +160,7 @@ def un_canal(c, desde, dua, workers):
             "excluidos": [],
             "segundos": round(time.monotonic() - t0, 1),
             "error": str(exc)[:300],
+            "metricas": metricas.snapshot(),
         }
 
 
@@ -189,6 +195,8 @@ def main() -> int:
     salida = a.salida
     salida.mkdir(parents=True, exist_ok=True)
 
+    t_proceso = time.monotonic()
+    t_omisiones = time.perf_counter()
     # Validar la política compartida antes de iniciar las lecturas costosas. Si
     # el fichero está roto, abortar: el job no debe publicar el informe completo
     # ignorando accidentalmente las omisiones acordadas.
@@ -196,6 +204,7 @@ def main() -> int:
         omisiones = indexar_estado(cargar_estado())
     except (EstadoOmisionesError, OSError, ValueError) as exc:
         raise SystemExit(f"lista de omisiones local inválida; se aborta el barrido: {exc}") from exc
+    tiempo_omisiones_ms = round((time.perf_counter() - t_omisiones) * 1000)
 
     t0 = time.monotonic()
     with ThreadPoolExecutor(max_workers=a.workers_canal) as pool:
@@ -242,6 +251,23 @@ def main() -> int:
 
     errores = sum(1 for r in resultados if r["error"])
     print(f"\nTOTAL pared: {total:.1f}s  ({len(seleccion)} canales, {errores} con error)")
+    api_calls = sum(r.get("metricas", {}).get("api_calls", 0) for r in resultados)
+    paginas = sum(r.get("metricas", {}).get("pages", 0) for r in resultados)
+    reintentos = sum(r.get("metricas", {}).get("retries", 0) for r in resultados)
+    errores_get = sum(r.get("metricas", {}).get("errors", 0) for r in resultados)
+    errores_canales_sin_get = sum(
+        1
+        for r in resultados
+        if r["error"] and r.get("metricas", {}).get("errors", 0) == 0
+    )
+    errores_totales = errores_get + errores_canales_sin_get
+    print(
+        f"GET de Graph: {api_calls} llamadas, {paginas} páginas correctas, "
+        f"{reintentos} reintentos, {errores_totales} errores medibles "
+        f"({errores_get} GET fallidos, {errores_canales_sin_get} errores de canal sin GET); "
+        "lectura auxiliar de omisiones GitHub: 1"
+    )
+    print(f"Lectura de omisiones GitHub: {tiempo_omisiones_ms} ms")
 
     # Índice compacto: una línea por hilo de todos los canales. Es lo que lee el
     # agente; evita que tenga que abrir los ~430 KB de JSON por canal.
@@ -266,6 +292,7 @@ def main() -> int:
         print(f"Índice compacto: {salida / 'indice.txt'}  ({len(texto)/1024:.1f} KB)")
 
     print(f"JSON por canal en: {salida}")
+    print(f"Proceso barrido completo: {time.monotonic() - t_proceso:.1f}s")
     return 0
 
 

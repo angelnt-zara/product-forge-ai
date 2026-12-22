@@ -18,12 +18,13 @@ La fase inicial será manual, con destino de pruebas `48:notes`; no se configura
 | Commitment | Binding outcome | Source | Affected work |
 |------------|-----------------|--------|---------------|
 | Fuente editable | Modificar `aicontext/skills/` y `aicontext/agents/` en el checkout local de `product-forge-ai`; no editar el runtime instalado. El workspace consumidor identifica el paquete en `app-pacman/.aicontext/workspaces/products/manifest.yaml`. | Decisión del usuario; `app-pacman/.aicontext/workspaces/products/manifest.yaml` | Tasks 1–4 |
-| Orquestación | El agente `product-forge-scrum-master` construye el informe y carga los flujos existentes de incidencias y sprint; no se crea un segundo proceso de extracción ni se delega la clasificación. | `product-forge-ai` instalado: `agents/product-forge-scrum-master.md` | Tasks 1, 3, 4 |
+| Orquestación | El agente `product-forge-scrum-master` enruta la petición a `product-forge-daily-report`; la skill orquesta los flujos de incidencias y sprint sin duplicar extracciones ni delegar la clasificación. | `product-forge-ai`: `agents/product-forge-scrum-master.md`, `skills/product-forge-daily-report/SKILL.md` | Tasks 1, 3, 4 |
 | Alcance temporal de recurrencia | Usar el mes natural actual en `Europe/Madrid` para buscar antecedentes, incluidos casos resueltos. Los antecedentes solo aportan evidencia de recurrencia; no se presentan como pendientes si están cerrados. Mantener el criterio existente para decidir qué elementos abiertos entran en el informe. | Decisión del usuario y ventana actual de `product-forge-incidencias` | Tasks 1–2 |
 | Reglas de severidad | Mantener separada la criticidad nueva (cinco niveles) del estado de atención y de la prioridad Jira. Más de 100 productos es masivo; alcance dudoso se etiqueta como potencialmente masivo y se lleva a revisión prioritaria. Dos o más incidencias distintas por la misma causa en el mismo mes cuentan como recurrencia, aunque alguna esté resuelta. | Decisiones del usuario en esta conversación | Task 2 |
 | Publicación piloto | Destino de pruebas `48:notes`. Mantener ejecución manual; validar el HTML con `publish.py --dry-run` y publicar solo cuando la petición manual autorice expresamente el envío. No reutilizar la autorización del chat de incidencias ni configurar autorización desatendida. | Decisión del usuario; reglas de publicación de `product-forge-sprint-status` | Task 4 |
-| Consultas GitHub del sprint | Buscar cada Jira padre una sola vez; deduplicar las PR por `owner/repo/number`; reutilizar resultados y pedir solo el estado, checks o comentarios que falten para el siguiente paso. No cargar reviews/diffs para seguimiento. | Decisión del usuario tras revisar métricas del piloto (22/12/2026) | Task 3 |
-| Medición desde el inicio de cada fase | Iniciar la medición antes de la primera llamada de cada etapa y guardar el tiempo de pared observado; medir lotes paralelos como un único intervalo y acumular lotes secuenciales. Marcar `unavailable` si no hay medición fiable. | Decisión del usuario tras revisar métricas del piloto (22/12/2026) | Task 5 |
+| Consultas GitHub del sprint | Buscar cada Jira padre una sola vez; deduplicar las PR por `owner/repo/number`; reutilizar resultados y pedir solo el estado, checks o comentarios que falten para el siguiente paso. Devolver proyecciones compactas de esos campos, no payloads MCP completos. No cargar reviews/diffs para seguimiento. | Decisión del usuario tras revisar métricas del piloto (22/12/2026) | Task 3 |
+| Medición desde el inicio de cada fase | Guardar spans con timestamps por lote MCP/script; medir lotes paralelos como un único intervalo, acumular lotes secuenciales y calcular la unión de intervalos para no contar paralelismo dos veces. Mostrar por separado pared total, tiempo instrumentado y huecos no atribuidos, sin adjudicarlos a una causa. Marcar `unavailable` si no hay medición fiable. | Decisión del usuario tras revisar métricas del piloto (22/12/2026) | Task 5 |
+| Presupuesto de ejecución | Objetivo: preparar y validar la daily en 1–2 minutos. Compactar las respuestas MCP dentro de `execute` y no devolver payloads completos que no se usan. Medir tres ejecuciones antes de considerar cumplido el objetivo. | Decisión del usuario (22/12/2026) | Tasks 4–6 |
 | Sin automatización programada | No crear ni modificar cron, scheduler, job ni permisos de ejecución desatendida en esta fase. | Decisión del usuario | All tasks |
 | Solo lectura de fuentes | Jira, GitHub y Teams se consultan; no se actualizan tickets, PRs, asignaciones ni etiquetas. La única escritura posible en el piloto es el mensaje de Teams tras autorización manual. | Contratos de las dos skills existentes | Tasks 1, 3–4 |
 
@@ -83,7 +84,7 @@ La fase inicial será manual, con destino de pruebas `48:notes`; no se configura
   - Distinguir salida independiente de salida integrada: en la daily, devolver el bloque `Sprint Status` sin imponer que sea la única salida total; conservar su formato compacto y las listas HTML anidadas al publicarlo en Teams.
   - Mantener la consulta de Teams del sprint como está durante el piloto, aunque el barrido de incidencias ya haya leído ese canal. Registrar ambas etapas por separado; consolidarlas solo después de medir.
 - **Binding constraints**:
-  - No crear ni cambiar scripts de adquisición de Teams/Jira/GitHub antes de evaluar las métricas manuales.
+  - Antes de evaluar métricas manuales, no crear ni cambiar scripts de adquisición. Después de la primera revisión, permitir cambios solo de telemetría (llamadas/páginas/reintentos); no alterar consultas, filtros, paginación ni conjuntos de datos.
   - No reordenar tareas por prioridad ni inferir bloqueos externos.
 - **Depends on**: Ninguna; trabajar en este repositorio.
 - **Exit Criteria**:
@@ -93,24 +94,23 @@ La fase inicial será manual, con destino de pruebas `48:notes`; no se configura
 
 ---
 
-### Task 4: Orquestar la daily desde Product Forge Scrum Master
+### Task 4: Orquestar la daily desde una skill dedicada
 
-- **What**: Hacer que el agente Scrum Master sea el único responsable de recopilar, priorizar y componer el guion conjunto, con ejecución manual y destino de pruebas.
+- **What**: Mover la secuencia operativa de la daily combinada a una skill de orquestación invocada por el Scrum Master. Mantener el agente como router y responsable de la respuesta, con ejecución manual y destino de pruebas.
 - **Repo**: `product-forge-ai`
-- **Where**: `aicontext/agents/product-forge-scrum-master.md`; instrucciones de salida/publicación de `aicontext/skills/product-forge-incidencias/SKILL.md` y `aicontext/skills/product-forge-sprint-status/SKILL.md`.
+- **Where**: `aicontext/agents/product-forge-scrum-master.md`; nueva `aicontext/skills/product-forge-daily-report/SKILL.md`; métricas/publicación en skills de incidencias y Teams.
 - **How**:
-  - Enrutamiento inequívoco para peticiones de daily: incidencias primero, estado de sprint después; consultas aisladas de sprint o incidencias conservan su flujo propio mientras dure el piloto.
-  - Si existe al menos una incidencia muy grave o grave, dar detalle de esas y un resumen cuantitativo de las restantes. Si no hay ninguna, mostrar las demás por nivel y de forma compacta. Los elementos con posible severidad alta por datos incompletos aparecen en `Por confirmar` y no quedan ocultos.
-  - Publicar HTML en `48:notes` únicamente tras instrucción/confirmación manual de publicación para esa ejecución. Validar primero con `publish.py chat --chat 48:notes --message-file <fichero> --html --dry-run`; una preview/no-publicación nunca envía.
-  - Mantener el chat de Incidencias existente como fuente para cierres declarados; `48:notes` es destino de pruebas, no sustituye esa fuente de cierres.
-  - Declarar limitaciones de Teams, Jira, GitHub, cobertura temporal y clasificación; ante fallo de una fuente crítica, entregar el borrador o explicar el bloqueo, sin publicar.
+  - Enrutamiento inequívoco para peticiones explícitas de daily; consultas aisladas de sprint o incidencias conservan sus flujos propios durante el piloto.
+  - La skill dedicada referencia las skills fuente y especifica orden, spans por etapa, compactación de resultados, foco de cinco niveles, salida HTML y autorización manual. No vuelve a definir extracción ni clasificación.
+  - Mantener el chat de Incidencias como fuente de cierres; `48:notes` es destino de borrador, no sustituye esa fuente.
+  - Declarar límites de cobertura y clasificación; ante fallo de una fuente crítica, dejar borrador sin publicar.
 - **Binding constraints**:
   - No crear cron ni autorización persistente desatendida en esta fase.
   - No heredar la autorización recurrente del informe anterior, cuyo destino es otro chat.
   - Los mensajes enviados a Teams no se pueden editar ni borrar; conservar preview si se solicita.
 - **Depends on**: Tasks 1–3.
 - **Exit Criteria**:
-  - [ ] Una petición manual de daily produce un único guion con incidencias y sprint, redactado en castellano y fechas `Europe/Madrid`.
+  - [ ] Una petición manual de daily carga una skill de orquestación dedicada y produce un único guion con incidencias y sprint, redactado en castellano y fechas `Europe/Madrid`.
   - [ ] No se envía nada con una mera petición de generar/preview; el envío requiere autorización manual y su destino es `48:notes`.
   - [ ] No hay instrucciones ni artefactos de scheduler/cron añadidos.
 
@@ -120,11 +120,14 @@ La fase inicial será manual, con destino de pruebas `48:notes`; no se configura
 
 - **What**: Recoger métricas comparables por etapa para decidir después si conviene automatizar la adquisición, delegar trabajo independiente o mantenerlo en el Scrum Master.
 - **Repo**: `product-forge-ai` para las instrucciones; el registro de ejecuciones vive en el workspace consumidor, fuera del repositorio de skills.
-- **Where**: `aicontext/agents/product-forge-scrum-master.md`; instrucciones de medición en `aicontext/skills/product-forge-incidencias/SKILL.md`; helper de registro `aicontext/skills/product-forge-incidencias/scripts/daily_metrics.py`; JSONL en `app-pacman/runtimes/products/.aicontext/deliverables/product-forge-daily-metrics.jsonl`.
+- **Where**: `aicontext/agents/product-forge-scrum-master.md`; instrucciones de medición en `aicontext/skills/product-forge-incidencias/SKILL.md`; telemetría del barrido en `aicontext/skills/product-forge-incidencias/scripts/{barrido.py,extract_channel.py}`; helper y tests en `aicontext/skills/product-forge-incidencias/scripts/{daily_metrics.py,test_daily_metrics.py,test_humo.py}`; JSONL en `app-pacman/runtimes/products/.aicontext/deliverables/product-forge-daily-metrics.jsonl`.
 - **How**:
-  - Registrar por ejecución las etapas de Teams de incidencias, Jira de incidencias, PRs/GitHub, cierres del chat, Jira del sprint, PRs/GitHub del sprint, Teams del sprint, clasificación y composición/validación/publicación.
-  - Inicializar los cronómetros junto con la plantilla; comenzar cada medición antes de la primera llamada de la etapa y cerrarla después de la última respuesta. Medir con reloj monotónico disponible, sin sumar llamadas paralelas ni incluir deliberación del agente.
-  - Por etapa guardar duración cuando se pueda medir, nivel de medición (`observada`, `estimada` o `no disponible`), número de llamadas, páginas, elementos candidatos/procesados, reintentos, errores/limitaciones e incertidumbres o correcciones detectadas en la revisión manual.
+  - Registrar por ejecución las doce etapas ya definidas y un span por lote MCP o script local, con tipo de operación, timestamps ISO-8601 y duración; no guardar argumentos ni resultados del lote.
+  - Medir cada lote paralelo con un único intervalo de pared y acumular solo lotes secuenciales por etapa. Derivar la unión de spans para obtener tiempo instrumentado sin doble contar concurrencia y registrar los huecos de pared no cubiertos como `unattributed`, con inicio/fin y etapas vecinas, sin inferir su causa.
+  - Inicializar el registro junto con la plantilla; no envolver deliberación del agente en un span. Mantener `duration_quality=unavailable` en clasificación/redacción cuando no haya una operación instrumental que medir, aunque el tiempo total de pared siga mostrando esa fase dentro de la ejecución.
+  - Añadir al barrido canónico contadores de GET de Graph, páginas correctas y reintentos, sin cambiar número de páginas, criterio de parada ni filtros. Contar aparte la única lectura auxiliar de la issue de omisiones.
+  - Por etapa guardar duración observada o `unavailable`, spans medidos, número de llamadas/páginas, elementos candidatos/procesados, reintentos, errores/limitaciones e incertidumbres o correcciones detectadas en la revisión manual.
+  - Reducir el coste de contexto devolviendo desde `execute` solo proyecciones de los campos requeridos; no imprimir respuestas MCP completas si el flujo utiliza solo un subconjunto.
   - Implementar el helper como escritor/validador local del esquema y append JSONL; no le dará acceso a Teams, Jira o GitHub ni automatizará la obtención de datos.
   - Guardar un objeto JSON por ejecución en JSONL, con un resumen total y los pasos individuales. Mostrar también al final de la ejecución un resumen breve de métricas para que el usuario pueda revisar el piloto.
   - Registrar solo agregados y metadatos: no guardar títulos, cuerpos, nombres, claves Jira, URLs, contenido de mensajes ni el informe completo. No inventar tiempos: si no se midieron, marcar el dato como no disponible o estimado.
@@ -134,10 +137,12 @@ La fase inicial será manual, con destino de pruebas `48:notes`; no se configura
   - No configurar cron ni ejecución desatendida.
 - **Depends on**: Task 4.
 - **Exit Criteria**:
-  - [ ] Cada ejecución manual produce un registro estructurado, sin datos de contenido ni identificadores de tickets/personas.
-  - [ ] Los pasos sin medición fiable quedan explícitamente como no medidos, no como duraciones inventadas.
-  - [ ] Cada etapa comienza a medirse antes de su primera llamada y registra duración observada al completarse; los lotes paralelos usan tiempo de pared.
-  - [ ] El resumen permite comparar duración, llamadas, volumen, reintentos, errores e incertidumbres entre etapas.
+  - [ ] Cada ejecución manual produce un registro v2 estructurado, sin datos de contenido ni identificadores de tickets/personas.
+  - [ ] Los pasos sin medición fiable quedan explícitamente como no medidos, no como duraciones inventadas; el informe distingue pared total, unión instrumentada y huecos no atribuidos.
+  - [ ] Cada lote MCP/local queda en un span observado; los lotes paralelos usan tiempo de pared y se calcula su unión sin doble conteo.
+  - [ ] El barrido informa llamadas de Graph, páginas correctas y reintentos; la suite humo confirma que el conteo no altera la consulta ni el resultado.
+  - [ ] El resumen permite comparar duración, llamadas, volumen, reintentos, errores, cobertura temporal e incertidumbres entre etapas.
+  - [ ] Optimizar hasta el objetivo de 1–2 minutos y evaluar el resultado con tres ejecuciones medidas; no declarar el objetivo cumplido con una sola ejecución.
   - [ ] El helper rechaza campos de contenido no permitidos y añade registros sin sobrescribir ejecuciones anteriores.
 
 ---

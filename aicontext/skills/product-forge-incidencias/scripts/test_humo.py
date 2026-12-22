@@ -25,6 +25,7 @@ import json
 import sys
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
@@ -158,6 +159,68 @@ def main() -> int:
             ),
         )
 
+        print("3b. instrumentación de GETs y reintentos")
+
+        class FakeClient:
+            def __init__(self):
+                self.calls = 0
+
+            def get(self, _url):
+                self.calls += 1
+                if self.calls == 1:
+                    raise RuntimeError("429 throttled")
+                return {"value": []}
+
+        stats = ec.RequestStats()
+        with patch.object(ec.time, "sleep"):
+            ec._get(FakeClient(), "https://example.invalid/page", request_stats=stats)
+        check(
+            "GETs cuentan la página correcta y el reintento",
+            stats.snapshot()
+            == {"api_calls": 2, "pages": 1, "retries": 1, "errors": 0},
+            str(stats.snapshot()),
+        )
+
+        class FailingClient:
+            def get(self, _url):
+                raise RuntimeError("503 unavailable")
+
+        failed_stats = ec.RequestStats()
+        with patch.object(ec.time, "sleep"):
+            try:
+                ec._get(
+                    FailingClient(),
+                    "https://example.invalid/page",
+                    intentos=2,
+                    request_stats=failed_stats,
+                )
+            except RuntimeError:
+                pass
+        check(
+            "GETs registran error final tras reintento",
+            failed_stats.snapshot()
+            == {"api_calls": 2, "pages": 0, "retries": 1, "errors": 1},
+            str(failed_stats.snapshot()),
+        )
+
+        import barrido as barrido_mod
+
+        def fake_extraer(*_args, request_stats=None, **_kwargs):
+            request_stats.call_started()
+            request_stats.page_received()
+            return []
+
+        with patch.object(barrido_mod.ec, "extraer", side_effect=fake_extraer):
+            resultado = barrido_mod.un_canal(
+                barrido_mod.CANALES[0], "2026-12-01T00:00:00Z", True, 8
+            )
+        check(
+            "barrido conserva contadores agregados por canal",
+            resultado["metricas"]
+            == {"api_calls": 1, "pages": 1, "retries": 0, "errors": 0},
+            str(resultado["metricas"]),
+        )
+
     print("4. agrupación de PR sin repetir (prs.py)")
     import prs as prs_mod
 
@@ -211,6 +274,14 @@ def main() -> int:
                     "respuestas": [],
                 },
                 {
+                    "id": "2004",
+                    "fecha": "04/11/2026 09:01",
+                    "titulo": "Hilo con ticket solo en el texto raíz",
+                    "texto_raiz": "El bot creó ITSMECOM-5966146 para este caso",
+                    "autor": "alguien",
+                    "respuestas": [],
+                },
+                {
                     "id": "2003",
                     "fecha": "21/09/2026 14:31",
                     "titulo": "Ha programado una reunión",
@@ -233,7 +304,16 @@ def main() -> int:
         )
         filas = itsmecom.cargar(base)
         por_id = {f["id"]: f for f in filas}
-        check("solo hilos con ITSMECOM", sorted(por_id) == ["2001", "2003"], str(list(por_id)))
+        check(
+            "título, raíz o respuestas con ITSMECOM",
+            sorted(por_id) == ["2001", "2003", "2004"],
+            str(list(por_id)),
+        )
+        check(
+            "extrae claves citadas solo en la raíz",
+            por_id["2004"]["claves"] == ["ITSMECOM-5966146"],
+            str(por_id["2004"]["claves"]),
+        )
         check(
             "título + respuestas, sin duplicados y normalizado",
             por_id["2001"]["claves"] == ["ITSMECOM-5859496", "ITSMECOM-5861950"],

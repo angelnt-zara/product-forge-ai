@@ -51,6 +51,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from threading import Lock
 
 # ── Localización del paquete compartido ──────────────────────────────────────
 # Se resuelve subiendo por los padres: funciona tanto en el repo fuente
@@ -231,6 +232,42 @@ SQUADS_AJENOS = (
 MENCION_ESTRICTA = ("__estricta__",)
 
 WORKERS_DEFECTO = int(os.environ.get("PF_TEAMS_WORKERS", "8"))
+
+
+class RequestStats:
+    """Thread-safe counters for Graph data requests in one channel extraction."""
+
+    def __init__(self) -> None:
+        self._lock = Lock()
+        self._calls = 0
+        self._pages = 0
+        self._retries = 0
+        self._errors = 0
+
+    def call_started(self) -> None:
+        with self._lock:
+            self._calls += 1
+
+    def page_received(self) -> None:
+        with self._lock:
+            self._pages += 1
+
+    def retry_scheduled(self) -> None:
+        with self._lock:
+            self._retries += 1
+
+    def request_failed(self) -> None:
+        with self._lock:
+            self._errors += 1
+
+    def snapshot(self) -> dict[str, int]:
+        with self._lock:
+            return {
+                "api_calls": self._calls,
+                "pages": self._pages,
+                "retries": self._retries,
+                "errors": self._errors,
+            }
 
 
 # ── Cliente autenticado ──────────────────────────────────────────────────────
@@ -509,28 +546,46 @@ def destinatario_canales_externos(raiz, respuestas) -> tuple[str, str]:
 
 
 # ── GET con reintento ────────────────────────────────────────────────────────
-def _get(client, url: str, intentos: int = 3):
+def _get(
+    client, url: str, intentos: int = 3, request_stats: RequestStats | None = None
+):
     """GET con reintento: Graph devuelve timeouts y 429 esporádicos."""
     for i in range(intentos):
+        if request_stats is not None:
+            request_stats.call_started()
         try:
-            return client.get(url)
+            response = client.get(url)
+            if request_stats is not None:
+                request_stats.page_received()
+            return response
         except Exception as exc:
             es_429 = "429" in str(exc)
             if i == intentos - 1:
+                if request_stats is not None:
+                    request_stats.request_failed()
                 raise
+            if request_stats is not None:
+                request_stats.retry_scheduled()
             espera = (2 ** i) * (2 if es_429 else 1)
             print(f"aviso: reintento {i+1}/{intentos} en {espera}s ({exc})", file=sys.stderr)
             time.sleep(espera)
 
 
 # ── Lectura paginada ─────────────────────────────────────────────────────────
-def respuestas(client, team: str, canal: str, mid: str, tope_paginas: int = 20) -> list:
+def respuestas(
+    client,
+    team: str,
+    canal: str,
+    mid: str,
+    tope_paginas: int = 20,
+    request_stats: RequestStats | None = None,
+) -> list:
     """TODAS las respuestas de un hilo, siguiendo @odata.nextLink."""
     url = f"{GRAPH_BETA}/teams/{team}/channels/{canal}/messages/{mid}/replies?$top=50"
     salida, pagina = [], 0
     while url and pagina < tope_paginas:
         try:
-            datos = _get(client, url)
+            datos = _get(client, url, request_stats=request_stats)
         except Exception as exc:  # 404 de mensaje borrado, 429 persistente, etc.
             print(f"aviso: respuestas de {mid} ilegibles ({exc})", file=sys.stderr)
             break
@@ -540,12 +595,18 @@ def respuestas(client, team: str, canal: str, mid: str, tope_paginas: int = 20) 
     return salida
 
 
-def raices(client, team: str, canal: str, paginas: int = 8) -> list:
+def raices(
+    client,
+    team: str,
+    canal: str,
+    paginas: int = 8,
+    request_stats: RequestStats | None = None,
+) -> list:
     """Posts raíz del canal, siguiendo @odata.nextLink."""
     url = f"{GRAPH_BETA}/teams/{team}/channels/{canal}/messages?$top=50"
     salida, pagina = [], 0
     while url and pagina < paginas:
-        datos = _get(client, url)
+        datos = _get(client, url, request_stats=request_stats)
         salida.extend(ChannelMessage.from_json(x) for x in datos.get("value", []))
         pagina += 1
         url = datos.get("@odata.nextLink")
@@ -568,6 +629,7 @@ def raices_con_respuestas(
     desde: str = "",
     paginas: int = 8,
     paginas_vacias: int = 2,
+    request_stats: RequestStats | None = None,
 ) -> tuple[list, dict[str, list]]:
     """Posts raíz del canal CON sus respuestas incrustadas en la misma página.
 
@@ -602,7 +664,7 @@ def raices_con_respuestas(
     pagina = 0
     vacias = 0
     while url and pagina < paginas:
-        datos = _get(client, url)
+        datos = _get(client, url, request_stats=request_stats)
         crudos = datos.get("value", [])
         aporta = False
         for bruto in crudos:
@@ -613,7 +675,7 @@ def raices_con_respuestas(
             while siguiente and (
                 not desde or all(esta_en_rango(m.created, desde) for m in rr[-50:])
             ):
-                extra = _get(client, siguiente)
+                extra = _get(client, siguiente, request_stats=request_stats)
                 rr.extend(ChannelMessage.from_json(x) for x in extra.get("value", []))
                 siguiente = extra.get("@odata.nextLink")
             por_hilo[raiz.id] = rr
@@ -652,17 +714,21 @@ def extraer(
     workers: int = WORKERS_DEFECTO,
     verbose: bool = False,
     excluidos_out: list | None = None,
+    request_stats: RequestStats | None = None,
 ) -> list[dict]:
     client = graph_client()
+    request_stats = request_stats or RequestStats()
 
     todos, por_hilo = [], {}
     try:
-        todos, por_hilo = raices_con_respuestas(client, team, canal, desde)
+        todos, por_hilo = raices_con_respuestas(
+            client, team, canal, desde, request_stats=request_stats
+        )
     except Exception as exc:
         # Si `$expand=replies` fallara (cambio de contrato de Graph, 400…), se
         # degrada a la vía clásica: listado plano + respuestas hilo a hilo.
         print(f"aviso: $expand=replies no disponible ({exc}); vía clásica", file=sys.stderr)
-        todos = raices(client, team, canal)
+        todos = raices(client, team, canal, request_stats=request_stats)
     # Fuera eventos de sistema (altas/bajas de miembros, reuniones).
     todos = [r for r in todos if r.message_type == "message"]
 
@@ -705,7 +771,14 @@ def extraer(
         if verbose:
             print(f"hilos a completar por separado: {len(faltan)}", file=sys.stderr)
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            completas = list(pool.map(lambda r: respuestas(client, team, canal, r.id), faltan))
+            completas = list(
+                pool.map(
+                    lambda r: respuestas(
+                        client, team, canal, r.id, request_stats=request_stats
+                    ),
+                    faltan,
+                )
+            )
         for r, rr in zip(faltan, completas):
             por_hilo[r.id] = rr
 

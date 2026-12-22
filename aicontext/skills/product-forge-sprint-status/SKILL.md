@@ -33,6 +33,7 @@ description: "Prepara un resumen muy breve de las tareas del sprint de Product F
 - Deduplicar las PRs por `owner/repo/number` antes de consultar estado, checks o comentarios. Una PR enlazada a varios Jiras se lee una sola vez.
 - Usar los campos de la búsqueda para la asociación y el estado básico. Consultar checks solo para PRs abiertas; pedir comentarios únicamente si cambian la acción pendiente. No recuperar reviews, review threads ni diffs para el informe del sprint.
 - Registrar en métricas las llamadas y los resultados de GitHub; los reintentos solo se cuentan cuando una consulta falla y se vuelve a ejecutar.
+- En la daily combinada, registrar un span temporal por lote de búsquedas/checks. Proyectar el resultado dentro de `execute` a los campos usados por el informe (asociación, estado, URL y solo checks no omitidos): no devolver respuestas GitHub completas al contexto. Mantener el presupuesto de una búsqueda por Jira y una lectura de checks por PR abierta única.
 
 ## Salida
 
