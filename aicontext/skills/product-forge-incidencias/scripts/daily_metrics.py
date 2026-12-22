@@ -57,6 +57,7 @@ TOP_LEVEL_FIELDS = {
     "publication",
     "run_id",
 }
+COMPACT_STEP_FIELDS = {"outcome", "spans", "counters"}
 STEP_FIELDS = {
     "name",
     "outcome",
@@ -386,6 +387,174 @@ def append_record(path: Path, record: dict[str, Any]) -> None:
         fcntl.flock(output.fileno(), fcntl.LOCK_UN)
 
 
+def expand_compact_record(payload: Any) -> Any:
+    """Expand a concise step map to the complete v4 record.
+
+    Omitted stages inherit the template's ``skipped``/``unavailable`` values.
+    Span durations are derived from timestamps when not supplied, so callers
+    need only persist each span's kind and endpoints.
+    """
+    if not isinstance(payload, dict) or not isinstance(payload.get("steps"), dict):
+        return payload
+    unknown_fields = set(payload) - TOP_LEVEL_FIELDS
+    if unknown_fields:
+        raise MetricsError("El payload compacto contiene campos no permitidos")
+    required_fields = TOP_LEVEL_FIELDS - {"run_id"}
+    if required_fields - set(payload):
+        raise MetricsError("Al payload compacto le faltan campos requeridos")
+
+    record = template_record()
+    for field in ("schema_version", "started_at", "finished_at", "publication", "run_id"):
+        if field in payload:
+            record[field] = payload[field]
+
+    steps = {step["name"]: step for step in record["steps"]}
+    for name, compact_step in payload["steps"].items():
+        if name not in steps or not isinstance(compact_step, dict):
+            raise MetricsError("El payload compacto contiene una etapa desconocida o inválida")
+        unknown_step_fields = set(compact_step) - COMPACT_STEP_FIELDS
+        if unknown_step_fields:
+            raise MetricsError("La etapa compacta contiene campos no permitidos")
+
+        step = steps[name]
+        if "outcome" in compact_step:
+            step["outcome"] = compact_step["outcome"]
+        counters = compact_step.get("counters", {})
+        if not isinstance(counters, dict) or set(counters) - set(COUNTER_FIELDS):
+            raise MetricsError("La etapa compacta contiene contadores desconocidos")
+        for field, value in counters.items():
+            if not _is_non_negative_int(value):
+                raise MetricsError(f"{field} debe ser un entero no negativo")
+            step[field] = value
+
+        spans = compact_step.get("spans", [])
+        if not isinstance(spans, list):
+            raise MetricsError("spans debe ser una lista")
+        normalized_spans = []
+        for span in spans:
+            if not isinstance(span, dict) or set(span) - SPAN_FIELDS:
+                raise MetricsError("Cada span compacto debe contener solo campos de span")
+            if not {"kind", "started_at", "finished_at"}.issubset(span):
+                raise MetricsError("Cada span compacto necesita tipo e inicio/fin")
+            normalized = dict(span)
+            if normalized.get("duration_ms") is None:
+                started = _parse_timestamp(normalized["started_at"], "span.started_at")
+                finished = _parse_timestamp(normalized["finished_at"], "span.finished_at")
+                normalized["duration_ms"] = _timestamp_ms(finished) - _timestamp_ms(started)
+            if not _is_non_negative_int(normalized["duration_ms"]):
+                raise MetricsError("La duración de span compacta debe ser un entero no negativo")
+            normalized_spans.append(normalized)
+
+        if normalized_spans:
+            step["spans"] = normalized_spans
+            step["duration_quality"] = "measured"
+            step["duration_ms"] = sum(span.get("duration_ms", 0) for span in normalized_spans)
+
+    return record
+
+
+def load_timing_span(timing_path: Path, timing_root: Path) -> tuple[dict[str, Any], int, bool]:
+    """Project one local timing file without copying command or output metadata."""
+    try:
+        timing_path.resolve().relative_to(timing_root.resolve())
+    except ValueError as error:
+        raise MetricsError("timing.json debe permanecer dentro de --timing-root") from error
+    try:
+        metadata = json.loads(timing_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise MetricsError("No se pudo leer un timing.json local") from error
+    if not isinstance(metadata, dict) or metadata.get("schema_version") != 1:
+        raise MetricsError("timing.json no tiene el esquema local esperado")
+    returncode = metadata.get("returncode")
+    timed_out = metadata.get("timed_out")
+    if type(returncode) is not int or not isinstance(timed_out, bool):
+        raise MetricsError("timing.json no contiene el resultado del comando")
+    kind = metadata.get("kind")
+    if kind not in {"local_script", "dry_run"}:
+        raise MetricsError("timing.json solo puede aportar spans de scripts o dry-run")
+    span = {
+        "kind": kind,
+        "started_at": metadata.get("started_at"),
+        "finished_at": metadata.get("finished_at"),
+        "duration_ms": metadata.get("duration_ms"),
+    }
+    if (
+        not isinstance(span["started_at"], str)
+        or not isinstance(span["finished_at"], str)
+        or not _is_non_negative_int(span["duration_ms"])
+    ):
+        raise MetricsError("timing.json no contiene timestamps y duración válidos")
+    return span, returncode, timed_out
+
+
+def _append_local_span(step: dict[str, Any], span: dict[str, Any]) -> None:
+    spans = step.get("spans")
+    if not isinstance(spans, list):
+        raise MetricsError("La lista de spans de la etapa no es válida")
+    spans.append(span)
+    if any(
+        not isinstance(item, dict) or not _is_non_negative_int(item.get("duration_ms"))
+        for item in spans
+    ):
+        raise MetricsError("No se puede sumar una duración de span no válida")
+    step["duration_quality"] = "measured"
+    step["duration_ms"] = sum(item["duration_ms"] for item in spans)
+
+
+def _add_local_error(step: dict[str, Any], returncode: int, timed_out: bool) -> None:
+    if returncode == 0 and not timed_out:
+        return
+    errors = step.get("errors")
+    if not _is_non_negative_int(errors):
+        raise MetricsError("errors debe ser un contador entero antes de importar tiempos")
+    step["errors"] = errors + 1
+
+
+def merge_timing_files(
+    payload: Any, timing_root: Path, shared_timing: list[str] | None = None
+) -> dict[str, Any]:
+    """Merge local-script timing metadata from per-step subdirectories.
+
+    Expected layout: ``<timing_root>/<STEP_NAME>/<operation>/timing.json``.
+    Only the timing span is projected from each file; command output and other
+    metadata are never copied into the metrics record.
+    """
+    if not isinstance(payload, dict) or not isinstance(payload.get("steps"), list):
+        raise MetricsError("El payload debe incluir la lista steps antes de importar tiempos")
+    if not timing_root.is_dir():
+        raise MetricsError("--timing-root debe ser un directorio existente")
+
+    steps = {
+        step.get("name"): step
+        for step in payload["steps"]
+        if isinstance(step, dict) and isinstance(step.get("name"), str)
+    }
+    for timing_path in sorted(timing_root.glob("*/**/timing.json")):
+        relative = timing_path.relative_to(timing_root)
+        step_name = relative.parts[0]
+        if step_name not in STEP_NAMES or step_name not in steps:
+            raise MetricsError("El directorio de tiempos debe empezar por un STEP_NAME v4")
+        step = steps[step_name]
+        if step.get("outcome") == "skipped":
+            raise MetricsError("Una etapa skipped no puede importar tiempos locales")
+        span, returncode, timed_out = load_timing_span(timing_path, timing_root)
+        _append_local_span(step, span)
+        _add_local_error(step, returncode, timed_out)
+
+    for shared_spec in shared_timing or []:
+        target_step, separator, relative_path = shared_spec.partition("=")
+        if not separator or target_step not in STEP_NAMES or target_step not in steps:
+            raise MetricsError("--share-timing debe tener el formato STEP_NAME=ruta/timing.json")
+        target = steps[target_step]
+        if target.get("outcome") == "skipped":
+            raise MetricsError("Una etapa skipped no puede compartir un span local")
+        source_path = timing_root / relative_path
+        span, _, _ = load_timing_span(source_path, timing_root)
+        _append_local_span(target, span)
+
+    return payload
+
+
 def template_record() -> dict[str, Any]:
     """Return an editable starter record with every stage present."""
     now = datetime.now(MADRID).isoformat(timespec="seconds")
@@ -405,6 +574,18 @@ def template_record() -> dict[str, Any]:
             }
             for name in STEP_NAMES
         ],
+    }
+
+
+def compact_template_record() -> dict[str, Any]:
+    """Return a small editable input; omitted v4 steps become skipped on assembly."""
+    template = template_record()
+    return {
+        "schema_version": template["schema_version"],
+        "started_at": template["started_at"],
+        "finished_at": template["finished_at"],
+        "publication": template["publication"],
+        "steps": {},
     }
 
 
@@ -465,18 +646,54 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, help="Fichero JSONL fuera del repo de skills")
     parser.add_argument(
-        "--template", action="store_true", help="Imprime un registro inicial editable"
+        "--template", action="store_true", help="Imprime o guarda un registro inicial editable"
+    )
+    parser.add_argument(
+        "--compact-template",
+        action="store_true",
+        help="Imprime o guarda una plantilla mínima que el escritor expande a todos los STEP_NAMES v4",
+    )
+    parser.add_argument(
+        "--template-output",
+        type=Path,
+        help="Guarda la plantilla solicitada en un fichero en vez de imprimirla",
+    )
+    parser.add_argument(
+        "--timing-root",
+        type=Path,
+        help="Importa timing.json de <directorio>/<STEP_NAME>/<operación>/",
+    )
+    parser.add_argument(
+        "--share-timing",
+        action="append",
+        default=[],
+        metavar="STEP_NAME=RUTA",
+        help="Reutiliza un timing.json local en otra etapa sin duplicar su pared total",
     )
     args = parser.parse_args(argv)
 
+    if args.template and args.compact_template:
+        parser.error("Usa solo una opción de plantilla")
     if args.template:
-        print(json.dumps(template_record(), ensure_ascii=False, indent=2))
+        template = template_record()
+        _write_or_print_template(template, args.template_output, parser)
         return 0
+    if args.compact_template:
+        template = compact_template_record()
+        _write_or_print_template(template, args.template_output, parser)
+        return 0
+    if args.template_output is not None:
+        parser.error("--template-output requiere --template o --compact-template")
     if args.output is None:
-        parser.error("--output es obligatorio salvo cuando se usa --template")
+        parser.error("--output es obligatorio salvo cuando se solicita una plantilla")
 
     try:
         payload = json.load(sys.stdin)
+        payload = expand_compact_record(payload)
+        if args.timing_root is not None:
+            payload = merge_timing_files(payload, args.timing_root, args.share_timing)
+        elif args.share_timing:
+            raise MetricsError("--share-timing requiere --timing-root")
         record = validate_record(payload)
         append_record(args.output, record)
     except (json.JSONDecodeError, OSError, MetricsError) as error:
@@ -485,6 +702,19 @@ def main(argv: list[str] | None = None) -> int:
 
     print(_summary(record))
     return 0
+
+
+def _write_or_print_template(
+    template: dict[str, Any], output_path: Path | None, parser: argparse.ArgumentParser
+) -> None:
+    content = json.dumps(template, ensure_ascii=False, indent=2)
+    if output_path is None:
+        print(content)
+        return
+    try:
+        output_path.write_text(content + "\n", encoding="utf-8")
+    except OSError as error:
+        parser.error(f"No se pudo guardar la plantilla: {error}")
 
 
 if __name__ == "__main__":
