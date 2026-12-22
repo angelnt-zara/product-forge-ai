@@ -22,6 +22,14 @@ def record_fixture() -> dict:
         step["outcome"] = "success"
         step["duration_ms"] = 100
         step["duration_quality"] = "measured"
+        step["spans"] = [
+            {
+                "kind": "mcp_batch",
+                "started_at": "2026-12-21T09:00:00.000+01:00",
+                "finished_at": "2026-12-21T09:00:00.100+01:00",
+                "duration_ms": 100,
+            }
+        ]
     return payload
 
 
@@ -37,12 +45,61 @@ class DailyMetricsTest(unittest.TestCase):
         self.assertTrue(
             all(set(step) == daily_metrics.STEP_FIELDS for step in template["steps"])
         )
+        self.assertTrue(all(step["spans"] == [] for step in template["steps"]))
 
     def test_validate_adds_run_id_and_calculates_total_duration(self):
         normalized = daily_metrics.validate_record(record_fixture())
 
         self.assertEqual(60_000, normalized["total_duration_ms"])
+        self.assertEqual(100, normalized["instrumented_wall_ms"])
+        self.assertEqual(59_900, normalized["unattributed_wall_ms"])
+        self.assertEqual(0.2, normalized["coverage_pct"])
+        self.assertEqual(1, len(normalized["unattributed_gaps"]))
         self.assertRegex(normalized["run_id"], daily_metrics.RUN_ID_PATTERN)
+
+    def test_parallel_spans_count_once_in_wall_union(self):
+        normalized = daily_metrics.validate_record(record_fixture())
+
+        self.assertEqual(100, normalized["instrumented_wall_ms"])
+        self.assertEqual(1_200, sum(step["duration_ms"] for step in normalized["steps"]))
+
+    def test_unattributed_gap_identifies_neighboring_stages(self):
+        payload = record_fixture()
+        payload["steps"][1]["spans"][0].update(
+            {
+                "started_at": "2026-12-21T09:00:00.500+01:00",
+                "finished_at": "2026-12-21T09:00:00.600+01:00",
+            }
+        )
+
+        normalized = daily_metrics.validate_record(payload)
+        gap = normalized["unattributed_gaps"][0]
+
+        self.assertEqual(400, gap["duration_ms"])
+        self.assertIn("incidents_teams", gap["previous_steps"])
+        self.assertEqual(["incidents_jira"], gap["next_steps"])
+
+    def test_rejects_free_text_in_timing_spans(self):
+        payload = record_fixture()
+        payload["steps"][0]["spans"][0]["issue_key"] = "ITSMECOM-123"
+
+        with self.assertRaises(daily_metrics.MetricsError):
+            daily_metrics.validate_record(payload)
+
+    def test_rejects_measured_step_without_span(self):
+        payload = record_fixture()
+        payload["steps"][0]["spans"] = []
+
+        with self.assertRaises(daily_metrics.MetricsError):
+            daily_metrics.validate_record(payload)
+
+    def test_rejects_span_duration_inconsistent_with_timestamps(self):
+        payload = record_fixture()
+        payload["steps"][0]["duration_ms"] = 500
+        payload["steps"][0]["spans"][0]["duration_ms"] = 500
+
+        with self.assertRaises(daily_metrics.MetricsError):
+            daily_metrics.validate_record(payload)
 
     def test_rejects_free_text_fields_and_incomplete_steps(self):
         with self.assertRaises(daily_metrics.MetricsError):

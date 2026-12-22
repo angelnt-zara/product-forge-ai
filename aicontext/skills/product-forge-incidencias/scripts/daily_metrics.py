@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 MADRID = ZoneInfo("Europe/Madrid")
 STEP_NAMES = (
     "incidents_teams",
@@ -34,6 +34,8 @@ STEP_NAMES = (
 OUTCOMES = {"success", "partial", "failed", "skipped"}
 DURATION_QUALITIES = {"measured", "estimated", "unavailable"}
 PUBLICATION_OUTCOMES = {"not_requested", "preview", "published", "blocked"}
+SPAN_KINDS = {"mcp_batch", "local_script", "dry_run"}
+SPAN_FIELDS = {"kind", "started_at", "finished_at", "duration_ms"}
 COUNTER_FIELDS = (
     "calls",
     "pages",
@@ -57,6 +59,7 @@ STEP_FIELDS = {
     "outcome",
     "duration_ms",
     "duration_quality",
+    "spans",
     *COUNTER_FIELDS,
 }
 RUN_ID_PATTERN = re.compile(
@@ -84,6 +87,105 @@ def _parse_timestamp(value: Any, field: str) -> datetime:
     if parsed.utcoffset() is None:
         raise MetricsError(f"{field} debe incluir zona horaria")
     return parsed
+
+
+def _timestamp_ms(value: datetime) -> int:
+    """Convert an aware timestamp to epoch milliseconds."""
+    return round(value.astimezone(timezone.utc).timestamp() * 1000)
+
+
+def _format_epoch_ms(value: int) -> str:
+    """Format epoch milliseconds in the report's local timezone."""
+    return datetime.fromtimestamp(value / 1000, tz=MADRID).isoformat(
+        timespec="milliseconds"
+    )
+
+
+def _measurement_summary(
+    intervals: list[tuple[int, int, str]], started_at: datetime, finished_at: datetime
+) -> dict[str, Any]:
+    """Compute measured wall-time union and gaps without attributing their cause.
+
+    Parallel spans overlap by design. Their union, rather than their sum, is the
+    observed wall time; uninstrumented intervals remain explicitly unattributed.
+    """
+    run_start = _timestamp_ms(started_at)
+    run_end = _timestamp_ms(finished_at)
+    clipped = sorted(
+        (max(run_start, start), min(run_end, end), step_name)
+        for start, end, step_name in intervals
+        if end > run_start and start < run_end
+    )
+
+    merged: list[dict[str, Any]] = []
+    for start, end, step_name in clipped:
+        if end <= start:
+            continue
+        if not merged or start > merged[-1]["end"]:
+            merged.append(
+                {
+                    "start": start,
+                    "end": end,
+                    "start_steps": {step_name},
+                    "end_steps": {step_name},
+                }
+            )
+        else:
+            current = merged[-1]
+            if start == current["start"]:
+                current["start_steps"].add(step_name)
+            if end > current["end"]:
+                current["end"] = end
+                current["end_steps"] = {step_name}
+            elif end == current["end"]:
+                current["end_steps"].add(step_name)
+
+    gaps: list[dict[str, Any]] = []
+    cursor = run_start
+    instrumented_wall_ms = 0
+    previous_steps: set[str] = set()
+    for interval in merged:
+        start = interval["start"]
+        end = interval["end"]
+        instrumented_wall_ms += end - start
+        if start > cursor:
+            gaps.append(
+                {
+                    "started_at": _format_epoch_ms(cursor),
+                    "finished_at": _format_epoch_ms(start),
+                    "duration_ms": start - cursor,
+                    "previous_steps": sorted(previous_steps),
+                    "next_steps": sorted(interval["start_steps"]),
+                }
+            )
+        cursor = max(cursor, end)
+        previous_steps = interval["end_steps"]
+    if cursor < run_end:
+        gaps.append(
+            {
+                "started_at": _format_epoch_ms(cursor),
+                "finished_at": _format_epoch_ms(run_end),
+                "duration_ms": run_end - cursor,
+                "previous_steps": sorted(previous_steps),
+                "next_steps": [],
+            }
+        )
+
+    wall_duration_ms = max(0, run_end - run_start)
+    unattributed_wall_ms = max(0, wall_duration_ms - instrumented_wall_ms)
+    coverage_pct = (
+        round(instrumented_wall_ms * 100 / wall_duration_ms, 1)
+        if wall_duration_ms
+        else 0.0
+    )
+    return {
+        "total_duration_ms": wall_duration_ms,
+        "wall_duration_ms": wall_duration_ms,
+        "instrumented_wall_ms": instrumented_wall_ms,
+        "unattributed_wall_ms": unattributed_wall_ms,
+        "coverage_pct": coverage_pct,
+        "unattributed_gaps": gaps,
+    }
 
 
 def validate_record(payload: Any) -> dict[str, Any]:
@@ -131,6 +233,7 @@ def validate_record(payload: Any) -> dict[str, Any]:
         raise MetricsError("steps debe contener exactamente las etapas definidas")
 
     steps_by_name: dict[str, dict[str, Any]] = {}
+    measured_intervals: list[tuple[int, int, str]] = []
     for step in steps:
         if not isinstance(step, dict):
             raise MetricsError("Cada etapa debe ser un objeto JSON")
@@ -147,28 +250,68 @@ def validate_record(payload: Any) -> dict[str, Any]:
         ):
             raise MetricsError("duration_quality no tiene un valor permitido")
 
+        spans = step["spans"]
+        if not isinstance(spans, list):
+            raise MetricsError("spans debe ser una lista")
+        normalized_spans = []
+        span_durations = 0
+        for span in spans:
+            if not isinstance(span, dict) or set(span) != SPAN_FIELDS:
+                raise MetricsError("Cada span debe contener solo los campos permitidos")
+            if not isinstance(span["kind"], str) or span["kind"] not in SPAN_KINDS:
+                raise MetricsError("kind de span no tiene un valor permitido")
+            span_start = _parse_timestamp(span["started_at"], "span.started_at")
+            span_end = _parse_timestamp(span["finished_at"], "span.finished_at")
+            if span_end < span_start:
+                raise MetricsError("finished_at del span no puede preceder a started_at")
+            if _timestamp_ms(span_start) < _timestamp_ms(started_at) or _timestamp_ms(
+                span_end
+            ) > _timestamp_ms(finished_at):
+                raise MetricsError("El span debe quedar dentro de la ejecución")
+            if not _is_non_negative_int(span["duration_ms"]):
+                raise MetricsError("span.duration_ms debe ser un entero no negativo")
+            wall_span_ms = _timestamp_ms(span_end) - _timestamp_ms(span_start)
+            if abs(wall_span_ms - span["duration_ms"]) > 250:
+                raise MetricsError("La duración del span no coincide con sus timestamps")
+            span_durations += span["duration_ms"]
+            measured_intervals.append(
+                (_timestamp_ms(span_start), _timestamp_ms(span_end), name)
+            )
+            normalized_spans.append(dict(span))
+
         duration_ms = step["duration_ms"]
         if step["duration_quality"] == "unavailable":
             if duration_ms is not None:
                 raise MetricsError("Una duración no disponible debe ser null")
         elif not _is_non_negative_int(duration_ms):
             raise MetricsError("La duración debe ser un entero no negativo")
+        elif step["duration_quality"] == "measured":
+            if not normalized_spans:
+                raise MetricsError("Una duración medida necesita al menos un span")
+            if duration_ms != span_durations:
+                raise MetricsError("duration_ms debe coincidir con la suma de spans")
+
+        if step["outcome"] == "skipped" and normalized_spans:
+            raise MetricsError("Una etapa skipped no puede tener spans")
 
         for field in COUNTER_FIELDS:
             if not _is_non_negative_int(step[field]):
                 raise MetricsError(f"{field} debe ser un entero no negativo")
-        steps_by_name[name] = dict(step)
+        normalized_step = dict(step)
+        normalized_step["spans"] = normalized_spans
+        steps_by_name[name] = normalized_step
 
     if set(steps_by_name) != set(STEP_NAMES):
         raise MetricsError("Faltan etapas en el registro")
 
     normalized_steps = [steps_by_name[name] for name in STEP_NAMES]
+    measurement = _measurement_summary(measured_intervals, started_at, finished_at)
     return {
         "schema_version": SCHEMA_VERSION,
         "run_id": run_id,
         "started_at": started_at.isoformat(),
         "finished_at": finished_at.isoformat(),
-        "total_duration_ms": total_duration_ms,
+        **measurement,
         "publication": payload["publication"],
         "steps": normalized_steps,
     }
@@ -217,6 +360,7 @@ def template_record() -> dict[str, Any]:
                 "outcome": "skipped",
                 "duration_ms": None,
                 "duration_quality": "unavailable",
+                "spans": [],
                 **{field: 0 for field in COUNTER_FIELDS},
             }
             for name in STEP_NAMES
@@ -232,10 +376,25 @@ def _summary(record: dict[str, Any]) -> str:
     ]
     slowest = max(durations, default=(None, None))
     slowest_text = f"; etapa más larga: {slowest[1]} ({slowest[0]} ms)" if slowest[1] else ""
+    largest_gap = max(
+        record["unattributed_gaps"],
+        key=lambda gap: gap["duration_ms"],
+        default=None,
+    )
+    gap_text = (
+        f"; mayor hueco no atribuido: {largest_gap['duration_ms']} ms "
+        f"({','.join(largest_gap['previous_steps']) or 'inicio'} → "
+        f"{','.join(largest_gap['next_steps']) or 'fin'})"
+        if largest_gap
+        else ""
+    )
     return (
         f"Métricas guardadas: run {record['run_id']}, "
-        f"total {record['total_duration_ms']} ms, publicación {record['publication']}"
-        f"{slowest_text}"
+        f"pared {record['wall_duration_ms']} ms, "
+        f"instrumentado {record['instrumented_wall_ms']} ms "
+        f"({record['coverage_pct']}%), no atribuido {record['unattributed_wall_ms']} ms, "
+        f"publicación {record['publication']}"
+        f"{slowest_text}{gap_text}"
     )
 
 

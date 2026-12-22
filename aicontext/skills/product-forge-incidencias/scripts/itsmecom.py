@@ -9,8 +9,8 @@ nunca por etiquetas.
 
 Este script hace la parte mecánica y medible de ese cruce:
 
-1. Extrae los ITSMECOM del título y de todas las respuestas de cada hilo de los
-   JSON que ya dejó `barrido.py` (no llama a Teams).
+1. Extrae los ITSMECOM del título, la raíz y todas las respuestas de cada hilo de
+   los JSON que ya dejó `barrido.py` (no llama a Teams).
 2. Emite una única JQL `key in (...)` lista para pegar en `jira_search`, en vez
    de que el agente se monte el extractor a mano en cada informe.
 
@@ -50,7 +50,7 @@ UMBRAL_BOT = 5
 
 
 def claves_del_hilo(hilo: dict) -> list[str]:
-    """ITSMECOM citados en el título y en todas las respuestas, sin duplicados.
+    """ITSMECOM citados en el título, la raíz y las respuestas, sin duplicados.
 
     El orden es el de aparición (primero el título, luego las respuestas) y las
     claves se normalizan a mayúsculas para que `key in (...)` no dependa de cómo
@@ -63,6 +63,7 @@ def claves_del_hilo(hilo: dict) -> list[str]:
             vistos.setdefault(f"ITSMECOM-{numero}", None)
 
     mira(hilo.get("titulo") or "")
+    mira(hilo.get("texto_raiz") or "")
     for respuesta in hilo.get("respuestas") or []:
         mira(respuesta.get("texto") or "")
     return list(vistos)
