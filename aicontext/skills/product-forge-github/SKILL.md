@@ -9,14 +9,15 @@ Referencia técnica reutilizable para consultar GitHub en solo lectura. No conti
 
 ## Estado de las PR enlazadas
 
-Para cada enlace `https://github.com/inditex/<repo>/pull/<n>` de un hilo:
+Para seguimiento de estado, empieza por los campos mínimos de cada enlace `https://github.com/inditex/<repo>/pull/<n>`:
 
 ```bash
-gh pr view <n> -R inditex/<repo> --json state,mergedAt,closedAt,title,reviewDecision,reviews
+gh pr view <n> -R inditex/<repo> --json state,mergedAt,closedAt,title,url
 ```
 
-- Consulta todas las PR en paralelo (varias llamadas en el mismo bloque), no una a una.
-- Interesan `state` (`OPEN`, `MERGED`, `CLOSED`), `mergedAt`/`closedAt`, `title`, `reviewDecision` y las `reviews` con estado `APPROVED` (quién y cuándo).
+- Normaliza y deduplica las PR por `owner/repo/number` antes de consultarlas; una PR ligada a varios Jira se lee una sola vez. Consulta las PR únicas en paralelo.
+- Usa `state` (`OPEN`, `MERGED`, `CLOSED`), `mergedAt`/`closedAt` y `title` para el seguimiento. Añade `reviewDecision`/`reviews` solo si el flujo invocado requiere explícitamente conocer el estado de aprobación; el informe del sprint no es una revisión técnica.
+- Para estado de CI, consulta los checks una vez por PR abierta. Lee comentarios solo cuando sean necesarios para aclarar la próxima acción; no recuperes diffs ni comentarios de revisión para el seguimiento normal.
 - Si una PR no es accesible (repo sin permisos, error de `gh`), indícalo como limitación; no supongas su estado.
 
 ## Lectura de la lista de miembros del squad

@@ -22,6 +22,8 @@ La fase inicial será manual, con destino de pruebas `48:notes`; no se configura
 | Alcance temporal de recurrencia | Usar el mes natural actual en `Europe/Madrid` para buscar antecedentes, incluidos casos resueltos. Los antecedentes solo aportan evidencia de recurrencia; no se presentan como pendientes si están cerrados. Mantener el criterio existente para decidir qué elementos abiertos entran en el informe. | Decisión del usuario y ventana actual de `product-forge-incidencias` | Tasks 1–2 |
 | Reglas de severidad | Mantener separada la criticidad nueva (cinco niveles) del estado de atención y de la prioridad Jira. Más de 100 productos es masivo; alcance dudoso se etiqueta como potencialmente masivo y se lleva a revisión prioritaria. Dos o más incidencias distintas por la misma causa en el mismo mes cuentan como recurrencia, aunque alguna esté resuelta. | Decisiones del usuario en esta conversación | Task 2 |
 | Publicación piloto | Destino de pruebas `48:notes`. Mantener ejecución manual; validar el HTML con `publish.py --dry-run` y publicar solo cuando la petición manual autorice expresamente el envío. No reutilizar la autorización del chat de incidencias ni configurar autorización desatendida. | Decisión del usuario; reglas de publicación de `product-forge-sprint-status` | Task 4 |
+| Consultas GitHub del sprint | Buscar cada Jira padre una sola vez; deduplicar las PR por `owner/repo/number`; reutilizar resultados y pedir solo el estado, checks o comentarios que falten para el siguiente paso. No cargar reviews/diffs para seguimiento. | Decisión del usuario tras revisar métricas del piloto (22/12/2026) | Task 3 |
+| Medición desde el inicio de cada fase | Iniciar la medición antes de la primera llamada de cada etapa y guardar el tiempo de pared observado; medir lotes paralelos como un único intervalo y acumular lotes secuenciales. Marcar `unavailable` si no hay medición fiable. | Decisión del usuario tras revisar métricas del piloto (22/12/2026) | Task 5 |
 | Sin automatización programada | No crear ni modificar cron, scheduler, job ni permisos de ejecución desatendida en esta fase. | Decisión del usuario | All tasks |
 | Solo lectura de fuentes | Jira, GitHub y Teams se consultan; no se actualizan tickets, PRs, asignaciones ni etiquetas. La única escritura posible en el piloto es el mensaje de Teams tras autorización manual. | Contratos de las dos skills existentes | Tasks 1, 3–4 |
 
@@ -77,6 +79,7 @@ La fase inicial será manual, con destino de pruebas `48:notes`; no se configura
 - **Where**: `aicontext/skills/product-forge-sprint-status/SKILL.md`
 - **How**:
   - Conservar board, selección del sprint, orden Jira, datos de PR y correlación con hilos tal como están.
+  - Reducir llamadas GitHub: una búsqueda por Jira, deduplicación de PR, reutilización de resultados y lecturas mínimas, en paralelo, solo para PRs únicas.
   - Distinguir salida independiente de salida integrada: en la daily, devolver el bloque `Sprint Status` sin imponer que sea la única salida total; conservar su formato compacto y las listas HTML anidadas al publicarlo en Teams.
   - Mantener la consulta de Teams del sprint como está durante el piloto, aunque el barrido de incidencias ya haya leído ese canal. Registrar ambas etapas por separado; consolidarlas solo después de medir.
 - **Binding constraints**:
@@ -86,6 +89,7 @@ La fase inicial será manual, con destino de pruebas `48:notes`; no se configura
 - **Exit Criteria**:
   - [ ] La skill se puede usar sola con su salida actual y dentro del guion combinado como sección 2.
   - [ ] El formato conserva enlaces, prioridad, asignado, pendiente concreto y grupo `Sin empezar`.
+  - [ ] La búsqueda de cada Jira padre se hace una vez; las lecturas posteriores deduplican PRs por `owner/repo/number` y no recuperan reviews/diffs para seguimiento.
 
 ---
 
@@ -119,6 +123,7 @@ La fase inicial será manual, con destino de pruebas `48:notes`; no se configura
 - **Where**: `aicontext/agents/product-forge-scrum-master.md`; instrucciones de medición en `aicontext/skills/product-forge-incidencias/SKILL.md`; helper de registro `aicontext/skills/product-forge-incidencias/scripts/daily_metrics.py`; JSONL en `app-pacman/runtimes/products/.aicontext/deliverables/product-forge-daily-metrics.jsonl`.
 - **How**:
   - Registrar por ejecución las etapas de Teams de incidencias, Jira de incidencias, PRs/GitHub, cierres del chat, Jira del sprint, PRs/GitHub del sprint, Teams del sprint, clasificación y composición/validación/publicación.
+  - Inicializar los cronómetros junto con la plantilla; comenzar cada medición antes de la primera llamada de la etapa y cerrarla después de la última respuesta. Medir con reloj monotónico disponible, sin sumar llamadas paralelas ni incluir deliberación del agente.
   - Por etapa guardar duración cuando se pueda medir, nivel de medición (`observada`, `estimada` o `no disponible`), número de llamadas, páginas, elementos candidatos/procesados, reintentos, errores/limitaciones e incertidumbres o correcciones detectadas en la revisión manual.
   - Implementar el helper como escritor/validador local del esquema y append JSONL; no le dará acceso a Teams, Jira o GitHub ni automatizará la obtención de datos.
   - Guardar un objeto JSON por ejecución en JSONL, con un resumen total y los pasos individuales. Mostrar también al final de la ejecución un resumen breve de métricas para que el usuario pueda revisar el piloto.
@@ -131,6 +136,7 @@ La fase inicial será manual, con destino de pruebas `48:notes`; no se configura
 - **Exit Criteria**:
   - [ ] Cada ejecución manual produce un registro estructurado, sin datos de contenido ni identificadores de tickets/personas.
   - [ ] Los pasos sin medición fiable quedan explícitamente como no medidos, no como duraciones inventadas.
+  - [ ] Cada etapa comienza a medirse antes de su primera llamada y registra duración observada al completarse; los lotes paralelos usan tiempo de pared.
   - [ ] El resumen permite comparar duración, llamadas, volumen, reintentos, errores e incertidumbres entre etapas.
   - [ ] El helper rechaza campos de contenido no permitidos y añade registros sin sobrescribir ejecuciones anteriores.
 

@@ -9,7 +9,11 @@ description: "Prepara un resumen muy breve de las tareas del sprint de Product F
 
 1. **Resolver el sprint** del board Product Forge `81970`: usar el activo; si no hay uno iniciado, el futuro que debería iniciarse durante la semana actual. En el MCP de Jira, pasar `board_id` (y `sprint_id`) como cadena, por ejemplo `"81970"`. Si no se puede elegir uno inequívocamente por fechas/nombre, aclararlo.
 2. **Obtener las tareas padre** del sprint, paginando Jira. Excluir subtareas (campo `parent` informado o tipo Sub-tarea) y terminales (`Cerrada`/`Closed`, `Accepted`, `Discarded`, `Deployed`). Para las demás, recoger clave, título, estado, prioridad y persona asignada.
-3. **Buscar PRs de cada Jira** en GitHub. Confirmar la asociación mediante clave/título/cuerpo o enlace; descartar coincidencias incidentales. Registrar estado actual y revisar comentarios/threads para resumir solo qué falta: cambios, revisión/aprobación, CI, pruebas, despliegue o dependencia externa.
+3. **Buscar y consolidar las PRs de cada Jira** en GitHub sin repetir consultas:
+   - Antes de buscar, llama una sola vez a `github.get_me` para establecer el contexto de permisos. Ejecuta `search_pull_requests` una vez por Jira padre, en paralelo; comprueba `total_count` y pagina esa misma búsqueda solo si hace falta. No repitas la búsqueda para transformar, filtrar o resumir resultados.
+   - Confirma la asociación por clave/título/cuerpo o enlace y descarta coincidencias incidentales. Normaliza y deduplica las PRs por `owner/repo/number`, conservando todas las claves Jira relacionadas, para no volver a leer una PR compartida.
+   - Reutiliza el estado, título y URL de la búsqueda. Pide `pull_request_read(method="get")` solo si falta un dato necesario; consulta `get_check_runs` una vez por PR única que siga `OPEN`. Lee comentarios solo cuando Jira y Teams no basten para concretar el siguiente paso. Paraleliza las lecturas necesarias.
+   - El seguimiento del sprint no es una revisión técnica: no pidas diff, ficheros, reviews ni review threads y no emitas veredictos de aprobación. Usa los checks y comentarios únicamente como contexto de estado.
 4. **Buscar los hilos de Teams en una sola consulta** del último mes en «SQUAD Product Forge 🛠️», filtrar localmente con el script incluido y enlazar los hilos coincidentes. Para cada hilo encontrado, leer sus respuestas antes de resumirlo.
 5. **Mantener el orden del sprint** tal como lo devuelve Jira (rank/posición en el sprint), sin reordenar por prioridad; agrupar las tareas sin empezar al final, preservando entre ellas el orden original.
 6. **Redactar muy brevemente** el siguiente paso. Usar `⛔` solo para dependencias externas confirmadas con el roster `ProductForge` de `team.adoc` (Elias Ferreiro Borreiros también cuenta como miembro); si hay duda, no marcar bloqueo. Comentarios, revisiones y CI pendientes del equipo son trabajo pendiente, no bloqueos.
@@ -22,6 +26,13 @@ description: "Prepara un resumen muy breve de las tareas del sprint de Product F
 - Leer en paralelo las respuestas de los hilos coincidentes. Si el script informa cobertura incompleta, no presentes la ausencia de coincidencias como certeza. En el formato compacto, omitir `Enlaces` si no hay enlaces confirmados, sin añadir «Sin hilo».
 - No usar `--since` con `channel messages`; filtrar fechas localmente. Empezar con dos páginas y ampliar a cuatro y ocho solo si la salida incluye `coverage_complete: false`; ignorar fechas anómalas aisladas y comprobar la cobertura con raíces consecutivas anteriores al inicio del periodo. Si ocho páginas no cubren el periodo, no afirmar ausencia de hilos no encontrados. `source_truncated` por sí solo no implica incompletitud si la salida certifica dos raíces consecutivas anteriores al periodo.
 - El roster no es un filtro de asociación: puede publicar o responder cualquier miembro del canal. Para decidir si una dependencia es externa, cotejar su responsable con la sección `ProductForge` de `team.adoc`; considerar también miembro a Elias Ferreiro Borreiros aunque no aparezca en el fichero.
+
+## Presupuesto de consultas GitHub
+
+- Mantener una única búsqueda por Jira padre y un único registro en memoria de resultados; no repetir una búsqueda ya completada.
+- Deduplicar las PRs por `owner/repo/number` antes de consultar estado, checks o comentarios. Una PR enlazada a varios Jiras se lee una sola vez.
+- Usar los campos de la búsqueda para la asociación y el estado básico. Consultar checks solo para PRs abiertas; pedir comentarios únicamente si cambian la acción pendiente. No recuperar reviews, review threads ni diffs para el informe del sprint.
+- Registrar en métricas las llamadas y los resultados de GitHub; los reintentos solo se cuentan cuando una consulta falla y se vuelve a ejecutar.
 
 ## Salida
 
