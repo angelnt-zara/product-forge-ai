@@ -67,7 +67,7 @@ criterios; no dupliques sus recolectores ni cambies sus consultas.
    el HTML y el JSONL de métricas; limpiar únicamente el directorio temporal creado
    al inicio.
 
-## Medición v2: spans y cobertura
+## Medición v3: operaciones, fases del agente y cobertura
 
 `daily_metrics.py` registra exactamente las etapas definidas en `STEP_NAMES`. No
 añadir contenido de mensajes ni identificadores al registro.
@@ -84,14 +84,49 @@ añadir contenido de mensajes ni identificadores al registro.
   En lecturas paralelas tipo `xargs`, cronometrar el lote exterior una sola vez.
 - Para `publish.py --dry-run`, usar `kind: "dry_run"`. Si se modifica el HTML tras
   la validación, registrar y repetir el dry-run del fichero final.
-- Si una fase no tiene una operación instrumental que medir (por ejemplo,
-  clasificación semántica/redacción), dejar `duration_ms: null` y
-  `duration_quality: "unavailable"`. No medir deliberación ni inventar duración.
+- Para el trabajo del agente que no sea una llamada a herramienta —selección de
+  candidatos, correlación de fuentes, clasificación y composición— capturar un span
+  acotado `kind: "agent_phase_wall"` con dos marcadores `Date.now()` dentro de
+  `execute`: uno inmediatamente antes de empezar la fase y otro al terminarla. Asignar
+  el span al paso más específico ya definido en `STEP_NAMES`. No envolver operaciones
+  MCP/local que ya tienen span; si hay que intercalar una llamada, cerrar el span antes
+  y abrir otro después. Se pueden usar varios spans secuenciales por paso.
+  Conservar el timestamp devuelto por el marcador inicial y construir el span final así:
+
+  ```javascript
+  // Marcador inicial
+  const started = Date.now();
+  return { started_at: new Date(started).toISOString() };
+
+  // Marcador final; sustituir START_ISO por el valor literal anterior
+  const started_at = "START_ISO";
+  const finished = Date.now();
+  return {
+    kind: "agent_phase_wall",
+    started_at,
+    finished_at: new Date(finished).toISOString(),
+    duration_ms: finished - Date.parse(started_at),
+  };
+  ```
+- `agent_phase_wall` mide pared de fase del agente: incluye generación del modelo,
+  lectura/procesado de resultados y sobrecoste del turno entre marcadores. **No** es
+  tiempo de cómputo/inferencia puro del modelo ni permite separarlo del retardo del
+  cliente o del orquestador. No atribuirle una causa no observada. Cuando el inicio o
+  fin exacto de una fase no se haya marcado, mantener `duration_ms: null` y
+  `duration_quality: "unavailable"`; nunca rellenarlo con la duración total.
+- Como mínimo, medir fases separadas para: triage del índice antes de pedir detalles,
+  correlación Teams/Jira/PR tras recopilar sus datos (`incident_correlation`),
+  correlación Jira/PR/Teams del sprint (`sprint_correlation`), clasificación semántica
+  y composición/validación del HTML. Asignar el triage a `incidents_teams` y las fases
+  nombradas a sus pasos correspondientes; no registrar texto, títulos, claves ni IDs.
 - Acumular spans secuenciales por etapa en `duration_ms`; `daily_metrics.py` calcula
-  además la unión de todos los spans para no contar paralelismo dos veces, la
+  además la unión de todos los spans para no contar paralelismo dos veces, los totales
+  de MCP, scripts locales, dry-run y fases del agente, el solape entre categorías, la
   cobertura medida y los intervalos de pared no atribuidos con sus etapas vecinas.
   Los intervalos no atribuidos muestran dónde falta instrumentación; no asumir que
-  pertenecen a una fase ni atribuirles una causa.
+  pertenecen a una fase ni atribuirles una causa. El resumen distingue los spans de
+  herramienta de los `agent_phase_wall`; estos últimos son pared de fase, no inferencia
+  pura del modelo.
 
 ### Contadores y salida compacta
 
@@ -116,11 +151,13 @@ añadir contenido de mensajes ni identificadores al registro.
     --output "$PWD/.aicontext/deliverables/product-forge-daily-metrics.jsonl"
   ```
 
-  El JSONL mantiene un registro por ejecución y no se sobrescribe. Mostrar fuera del
-  mensaje de Teams el tiempo total de pared, tiempo instrumentado, cobertura y
-  mayores huecos no atribuidos. El objetivo del piloto es 1–2 minutos de principio a
-  fin; no declararlo cumplido hasta observar al menos tres ejecuciones con spans
-  completos.
+  El JSONL mantiene un registro por ejecución y no se sobrescribe. La versión 3 añade
+  `agent_phase_wall` y los desgloses de tiempo; se pueden conservar líneas anteriores
+  con esquemas v1/v2 en el mismo JSONL. Mostrar fuera del mensaje de Teams el tiempo
+  total, wall de herramientas, wall de fases del agente, solape, cobertura y mayores
+  huecos no atribuidos. No presentar el wall de fase como tiempo de inferencia puro.
+  El objetivo del piloto es 1–2 minutos de principio a fin; no declararlo cumplido
+  hasta observar al menos tres ejecuciones con spans completos.
 
 ## Fallos, seguridad y salida
 

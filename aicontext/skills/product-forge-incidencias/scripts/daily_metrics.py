@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 MADRID = ZoneInfo("Europe/Madrid")
 STEP_NAMES = (
     "incidents_teams",
@@ -26,6 +26,8 @@ STEP_NAMES = (
     "sprint_prs_github",
     "sprint_teams_roots",
     "sprint_teams_replies",
+    "incident_correlation",
+    "sprint_correlation",
     "classification",
     "composition_validation",
     "teams_dry_run",
@@ -34,7 +36,7 @@ STEP_NAMES = (
 OUTCOMES = {"success", "partial", "failed", "skipped"}
 DURATION_QUALITIES = {"measured", "estimated", "unavailable"}
 PUBLICATION_OUTCOMES = {"not_requested", "preview", "published", "blocked"}
-SPAN_KINDS = {"mcp_batch", "local_script", "dry_run"}
+SPAN_KINDS = {"mcp_batch", "local_script", "dry_run", "agent_phase_wall"}
 SPAN_FIELDS = {"kind", "started_at", "finished_at", "duration_ms"}
 COUNTER_FIELDS = (
     "calls",
@@ -102,7 +104,7 @@ def _format_epoch_ms(value: int) -> str:
 
 
 def _measurement_summary(
-    intervals: list[tuple[int, int, str]], started_at: datetime, finished_at: datetime
+    intervals: list[tuple[int, int, str, str]], started_at: datetime, finished_at: datetime
 ) -> dict[str, Any]:
     """Compute measured wall-time union and gaps without attributing their cause.
 
@@ -112,13 +114,30 @@ def _measurement_summary(
     run_start = _timestamp_ms(started_at)
     run_end = _timestamp_ms(finished_at)
     clipped = sorted(
-        (max(run_start, start), min(run_end, end), step_name)
-        for start, end, step_name in intervals
+        (max(run_start, start), min(run_end, end), step_name, kind)
+        for start, end, step_name, kind in intervals
         if end > run_start and start < run_end
     )
 
+    def union_duration(selected: list[tuple[int, int, str, str]]) -> int:
+        total = 0
+        cursor = -1
+        current_end = -1
+        for start, end, _, _ in selected:
+            if end <= start:
+                continue
+            if start > current_end:
+                if current_end >= 0:
+                    total += current_end - cursor
+                cursor, current_end = start, end
+            else:
+                current_end = max(current_end, end)
+        if current_end >= 0:
+            total += current_end - cursor
+        return total
+
     merged: list[dict[str, Any]] = []
-    for start, end, step_name in clipped:
+    for start, end, step_name, _ in clipped:
         if end <= start:
             continue
         if not merged or start > merged[-1]["end"]:
@@ -173,6 +192,20 @@ def _measurement_summary(
 
     wall_duration_ms = max(0, run_end - run_start)
     unattributed_wall_ms = max(0, wall_duration_ms - instrumented_wall_ms)
+    mcp_wall_ms = union_duration([item for item in clipped if item[3] == "mcp_batch"])
+    local_script_wall_ms = union_duration(
+        [item for item in clipped if item[3] == "local_script"]
+    )
+    dry_run_wall_ms = union_duration([item for item in clipped if item[3] == "dry_run"])
+    agent_phase_wall_ms = union_duration(
+        [item for item in clipped if item[3] == "agent_phase_wall"]
+    )
+    tool_wall_ms = union_duration(
+        [item for item in clipped if item[3] in {"mcp_batch", "local_script", "dry_run"}]
+    )
+    instrumentation_overlap_ms = max(
+        0, tool_wall_ms + agent_phase_wall_ms - instrumented_wall_ms
+    )
     coverage_pct = (
         round(instrumented_wall_ms * 100 / wall_duration_ms, 1)
         if wall_duration_ms
@@ -182,6 +215,12 @@ def _measurement_summary(
         "total_duration_ms": wall_duration_ms,
         "wall_duration_ms": wall_duration_ms,
         "instrumented_wall_ms": instrumented_wall_ms,
+        "tool_wall_ms": tool_wall_ms,
+        "mcp_wall_ms": mcp_wall_ms,
+        "local_script_wall_ms": local_script_wall_ms,
+        "dry_run_wall_ms": dry_run_wall_ms,
+        "agent_phase_wall_ms": agent_phase_wall_ms,
+        "instrumentation_overlap_ms": instrumentation_overlap_ms,
         "unattributed_wall_ms": unattributed_wall_ms,
         "coverage_pct": coverage_pct,
         "unattributed_gaps": gaps,
@@ -233,7 +272,7 @@ def validate_record(payload: Any) -> dict[str, Any]:
         raise MetricsError("steps debe contener exactamente las etapas definidas")
 
     steps_by_name: dict[str, dict[str, Any]] = {}
-    measured_intervals: list[tuple[int, int, str]] = []
+    measured_intervals: list[tuple[int, int, str, str]] = []
     for step in steps:
         if not isinstance(step, dict):
             raise MetricsError("Cada etapa debe ser un objeto JSON")
@@ -275,7 +314,7 @@ def validate_record(payload: Any) -> dict[str, Any]:
                 raise MetricsError("La duración del span no coincide con sus timestamps")
             span_durations += span["duration_ms"]
             measured_intervals.append(
-                (_timestamp_ms(span_start), _timestamp_ms(span_end), name)
+                (_timestamp_ms(span_start), _timestamp_ms(span_end), name, span["kind"])
             )
             normalized_spans.append(dict(span))
 
@@ -388,13 +427,36 @@ def _summary(record: dict[str, Any]) -> str:
         if largest_gap
         else ""
     )
+    agent_phases = [
+        (
+            step["name"],
+            sum(
+                span["duration_ms"]
+                for span in step["spans"]
+                if span["kind"] == "agent_phase_wall"
+            ),
+        )
+        for step in record["steps"]
+    ]
+    measured_agent_phases = [
+        f"{name} {duration} ms" for name, duration in agent_phases if duration
+    ]
+    agent_phase_text = (
+        "; wall de fase agente (no cómputo puro): " + ", ".join(measured_agent_phases)
+        if measured_agent_phases
+        else ""
+    )
     return (
         f"Métricas guardadas: run {record['run_id']}, "
         f"pared {record['wall_duration_ms']} ms, "
-        f"instrumentado {record['instrumented_wall_ms']} ms "
-        f"({record['coverage_pct']}%), no atribuido {record['unattributed_wall_ms']} ms, "
+        f"instrumentado {record['instrumented_wall_ms']} ms ({record['coverage_pct']}%), "
+        f"herramientas {record['tool_wall_ms']} ms: MCP {record['mcp_wall_ms']} ms, "
+        f"scripts {record['local_script_wall_ms']} ms, dry-run {record['dry_run_wall_ms']} ms; "
+        f"fases agente {record['agent_phase_wall_ms']} ms, "
+        f"solape {record['instrumentation_overlap_ms']} ms, "
+        f"no atribuido {record['unattributed_wall_ms']} ms, "
         f"publicación {record['publication']}"
-        f"{slowest_text}{gap_text}"
+        f"{slowest_text}{gap_text}{agent_phase_text}"
     )
 
 

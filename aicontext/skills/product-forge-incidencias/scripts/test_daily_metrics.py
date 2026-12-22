@@ -37,6 +37,7 @@ class DailyMetricsTest(unittest.TestCase):
     def test_template_has_all_steps_and_no_content_fields(self):
         template = daily_metrics.template_record()
 
+        self.assertEqual(3, template["schema_version"])
         self.assertEqual(
             list(daily_metrics.STEP_NAMES),
             [step["name"] for step in template["steps"]],
@@ -52,16 +53,49 @@ class DailyMetricsTest(unittest.TestCase):
 
         self.assertEqual(60_000, normalized["total_duration_ms"])
         self.assertEqual(100, normalized["instrumented_wall_ms"])
+        self.assertEqual(100, normalized["tool_wall_ms"])
+        self.assertEqual(100, normalized["mcp_wall_ms"])
+        self.assertEqual(0, normalized["local_script_wall_ms"])
+        self.assertEqual(0, normalized["dry_run_wall_ms"])
+        self.assertEqual(0, normalized["agent_phase_wall_ms"])
+        self.assertEqual(0, normalized["instrumentation_overlap_ms"])
         self.assertEqual(59_900, normalized["unattributed_wall_ms"])
         self.assertEqual(0.2, normalized["coverage_pct"])
         self.assertEqual(1, len(normalized["unattributed_gaps"]))
         self.assertRegex(normalized["run_id"], daily_metrics.RUN_ID_PATTERN)
 
     def test_parallel_spans_count_once_in_wall_union(self):
-        normalized = daily_metrics.validate_record(record_fixture())
+        payload = record_fixture()
+        payload["steps"][0]["spans"][0]["kind"] = "agent_phase_wall"
+
+        normalized = daily_metrics.validate_record(payload)
 
         self.assertEqual(100, normalized["instrumented_wall_ms"])
-        self.assertEqual(1_200, sum(step["duration_ms"] for step in normalized["steps"]))
+        self.assertEqual(
+            100 * len(daily_metrics.STEP_NAMES),
+            sum(step["duration_ms"] for step in normalized["steps"]),
+        )
+
+    def test_agent_phase_wall_is_reported_separately_from_tool_time(self):
+        payload = record_fixture()
+        payload["steps"][0]["spans"][0].update(
+            {
+                "kind": "agent_phase_wall",
+                "started_at": "2026-12-21T09:00:00.000+01:00",
+                "finished_at": "2026-12-21T09:00:00.200+01:00",
+                "duration_ms": 200,
+            }
+        )
+        payload["steps"][0]["duration_ms"] = 200
+
+        normalized = daily_metrics.validate_record(payload)
+        summary = daily_metrics._summary(normalized)
+
+        self.assertIn("wall de fase agente (no cómputo puro): incidents_teams 200 ms", summary)
+        self.assertEqual(200, normalized["instrumented_wall_ms"])
+        self.assertEqual(100, normalized["tool_wall_ms"])
+        self.assertEqual(200, normalized["agent_phase_wall_ms"])
+        self.assertEqual(100, normalized["instrumentation_overlap_ms"])
 
     def test_unattributed_gap_identifies_neighboring_stages(self):
         payload = record_fixture()
