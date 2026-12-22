@@ -16,7 +16,7 @@ description: "Prepara un resumen muy breve de las tareas del sprint de Product F
    - El seguimiento del sprint no es una revisión técnica: no pidas diff, ficheros, reviews ni review threads y no emitas veredictos de aprobación. Usa los checks y comentarios únicamente como contexto de estado.
 4. **Buscar los hilos de Teams en una sola consulta** del último mes en «SQUAD Product Forge 🛠️», filtrar localmente con el script incluido y enlazar los hilos coincidentes. Para cada hilo encontrado, leer sus respuestas antes de resumirlo.
 5. **Mantener el orden del sprint** tal como lo devuelve Jira (rank/posición en el sprint), sin reordenar por prioridad; agrupar las tareas sin empezar al final, preservando entre ellas el orden original.
-6. **Redactar muy brevemente** el siguiente paso. Usar `⛔` solo para dependencias externas confirmadas con el roster `ProductForge` de `team.adoc` (Elias Ferreiro Borreiros también cuenta como miembro); si hay duda, no marcar bloqueo. Comentarios, revisiones y CI pendientes del equipo son trabajo pendiente, no bloqueos.
+6. **Redactar muy brevemente** el siguiente paso. Usar `⛔` solo para dependencias externas confirmadas con el roster `ProductForge` de `team.adoc`; si hay duda, no marcar bloqueo. Comentarios, revisiones y CI pendientes del equipo son trabajo pendiente, no bloqueos.
 
 ## Búsqueda de hilos
 
@@ -25,7 +25,7 @@ description: "Prepara un resumen muy breve de las tareas del sprint de Product F
 - No limitarse a hilos abiertos hoy ni a la fecha de inicio del sprint: un hilo antiguo puede seguir activo. Buscar solo mensajes raíz no eliminados. No inferir relación por similitud temática.
 - Leer en paralelo las respuestas de los hilos coincidentes. Si el script informa cobertura incompleta, no presentes la ausencia de coincidencias como certeza. En el formato compacto, omitir `Enlaces` si no hay enlaces confirmados, sin añadir «Sin hilo».
 - No usar `--since` con `channel messages`; filtrar fechas localmente. Empezar con dos páginas y ampliar a cuatro y ocho solo si la salida incluye `coverage_complete: false`; ignorar fechas anómalas aisladas y comprobar la cobertura con raíces consecutivas anteriores al inicio del periodo. Si ocho páginas no cubren el periodo, no afirmar ausencia de hilos no encontrados. `source_truncated` por sí solo no implica incompletitud si la salida certifica dos raíces consecutivas anteriores al periodo.
-- El roster no es un filtro de asociación: puede publicar o responder cualquier miembro del canal. Para decidir si una dependencia es externa, cotejar su responsable con la sección `ProductForge` de `team.adoc`; considerar también miembro a Elias Ferreiro Borreiros aunque no aparezca en el fichero.
+- El roster no es un filtro de asociación: puede publicar o responder cualquier miembro del canal. Para decidir si una dependencia es externa, cotejar su responsable con la sección `ProductForge` de `team.adoc`.
 
 ## Presupuesto de consultas GitHub
 

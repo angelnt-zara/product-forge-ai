@@ -159,6 +159,44 @@ def main() -> int:
             ),
         )
 
+        print("3a. relevancia ponderada por canal")
+
+        def mensaje(autor: str, cuerpo: str = "", menciones: list[str] | None = None) -> dict:
+            return {
+                "from": {"user": {"displayName": autor}},
+                "body": {"content": cuerpo},
+                "mentions": [{"mentionText": nombre} for nombre in (menciones or [])],
+            }
+
+        raiz_miembro = mensaje("Angel Negrete Tuñas")
+        raiz_externa = mensaje("Solicitante")
+        respuesta_miembro = mensaje("Jose Manuel Neto Delgado")
+        raiz_reclama_grids = mensaje(
+            "Angel Negrete Tuñas", menciones=["ComercialGrids"]
+        )
+        check(
+            "Incidencias no acepta solo autor interno",
+            ec.relevancia_incidencias(raiz_miembro, [])
+            == (False, "sin mención ni participación del squad"),
+        )
+        check(
+            "Incidencias acepta raíz externa con respuesta del squad",
+            ec.relevancia_incidencias(raiz_externa, [respuesta_miembro]) == (True, ""),
+        )
+        check(
+            "Incidencias excluye reclamación interna a otro squad",
+            ec.relevancia_incidencias(raiz_reclama_grids, [])
+            == (False, "causa fuera de Pacman, reclamada por el squad"),
+        )
+        check(
+            "canales públicos B/P/PRO/PRE aceptan raíz del squad",
+            ec.relevancia_canal_publico(raiz_miembro, []),
+        )
+        check(
+            "canales públicos no aceptan solo por ser públicos",
+            not ec.relevancia_canal_publico(raiz_externa, []),
+        )
+
         print("3b. instrumentación de GETs y reintentos")
 
         class FakeClient:
@@ -205,9 +243,11 @@ def main() -> int:
 
         import barrido as barrido_mod
 
-        def fake_extraer(*_args, request_stats=None, **_kwargs):
+        def fake_extraer(*_args, request_stats=None, cobertura_out=None, **_kwargs):
             request_stats.call_started()
             request_stats.page_received()
+            if cobertura_out is not None:
+                cobertura_out.append(True)
             return []
 
         with patch.object(barrido_mod.ec, "extraer", side_effect=fake_extraer):
@@ -220,6 +260,7 @@ def main() -> int:
             == {"api_calls": 1, "pages": 1, "retries": 0, "errors": 0},
             str(resultado["metricas"]),
         )
+        check("barrido expone la cobertura del canal", resultado["coverage_complete"])
 
     print("4. agrupación de PR sin repetir (prs.py)")
     import prs as prs_mod

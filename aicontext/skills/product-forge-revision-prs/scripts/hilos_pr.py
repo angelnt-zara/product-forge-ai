@@ -42,7 +42,6 @@ CANALES = [
     ("PRs", "19:55a6454dfbbb4f8a917cee1c70c35d55@thread.tacv2"),
     ("PACMAN Contributors", "19:TFiV3Qv4kALmUMHeZJxzjdivoSYvaQ64PtQ0hPlG0tM1@thread.tacv2"),
 ]
-EXTRA_SQUAD = ["Elias Ferreiro Borreiros"]
 # Repos de los que el squad es responsable y en los que debe revisar PR.
 REPOS_PROPIOS = {"mic-productstorefront", "app-ecommhub", "app-pacman", "mic-pacmanproducts"}
 PR_URL = re.compile(r"https://github\.com/inditex/([\w.-]+)/pull/(\d+)")
@@ -62,7 +61,7 @@ def miembros_squad() -> list[str]:
     sec = adoc.split("== ProductForge", 1)[1].split("\n== ", 1)[0]
     nombres = [m.group(1).strip() for m in re.finditer(r"^\|([^|\n]+)\|", sec, re.M)
                if m.group(1).strip() not in ("Persona", "—")]
-    return nombres + EXTRA_SQUAD
+    return nombres
 
 
 def es_squad(nombre: str, squad: list[set[str]]) -> bool:

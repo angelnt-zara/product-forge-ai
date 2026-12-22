@@ -103,6 +103,7 @@ def validar_directorio_salida(value: str) -> Path:
 def un_canal(c, desde, dua, workers):
     n, nombre, team, ch, reforzado = c
     metricas = ec.RequestStats()
+    cobertura: list[bool] = []
     filtro = (
         (lambda t: bool(ec.MENCIÓN_SF.search(t) and ec.URL_PRODUCTO.search(t)))
         if reforzado
@@ -127,6 +128,7 @@ def un_canal(c, desde, dua, workers):
             workers=workers,
             excluidos_out=excluidos,
             request_stats=metricas,
+            cobertura_out=cobertura,
         )
         return {
             "canal": n,
@@ -146,6 +148,7 @@ def un_canal(c, desde, dua, workers):
             # Hilos descartados por relevancia. No se tiran en silencio: el
             # informe los cuenta en «Omitidos» y revisa si alguno es nuestro.
             "excluidos": excluidos,
+            "coverage_complete": cobertura[0] if cobertura else False,
             "segundos": round(time.monotonic() - t0, 1),
             "error": None,
             "metricas": metricas.snapshot(),
@@ -158,6 +161,7 @@ def un_canal(c, desde, dua, workers):
             "channel_id": ch,
             "hilos": [],
             "excluidos": [],
+            "coverage_complete": False,
             "segundos": round(time.monotonic() - t0, 1),
             "error": str(exc)[:300],
             "metricas": metricas.snapshot(),
@@ -247,10 +251,14 @@ def main() -> int:
             json.dumps(r, ensure_ascii=False, indent=1), encoding="utf-8"
         )
         estado = f"ERROR {r['error']}" if r["error"] else f"{len(r['hilos'])} hilos"
+        if not r.get("coverage_complete", False):
+            estado += " · cobertura incompleta"
         print(f"  canal {r['canal']:>2} {r['nombre'][:34]:<34} {r['segundos']:>6.1f}s  {estado}")
 
     errores = sum(1 for r in resultados if r["error"])
     print(f"\nTOTAL pared: {total:.1f}s  ({len(seleccion)} canales, {errores} con error)")
+    cobertura_incompleta = sum(1 for r in resultados if not r.get("coverage_complete", False))
+    print(f"Cobertura de raíces: {len(seleccion) - cobertura_incompleta}/{len(seleccion)} canales completos")
     api_calls = sum(r.get("metricas", {}).get("api_calls", 0) for r in resultados)
     paginas = sum(r.get("metricas", {}).get("pages", 0) for r in resultados)
     reintentos = sum(r.get("metricas", {}).get("retries", 0) for r in resultados)

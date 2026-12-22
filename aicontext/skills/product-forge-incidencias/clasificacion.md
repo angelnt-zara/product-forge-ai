@@ -6,58 +6,23 @@ A cada hilo o ticket se le asigna: criticidad, estado de atención, si es inform
 
 ## Entrada
 
-- Lista de miembros de ProductForge (de `team.adoc`, más Elias Ferreiro Borreiros).
+- Lista de miembros de ProductForge, exclusivamente de la sección `ProductForge` de `team.adoc`.
 - Datos devueltos por los extractores, sin resumir ni recortar: hilos de Teams con respuestas y estado de las PR, y tickets ITSMECOM con comentarios.
 
 Si falta información para decidir con rigor (no queda claro si la última respuesta del squad es concreta, si un ticket sigue vigente, si un hilo cita un ticket que no vino en la lista de abiertos…), **no la inventes**: pídesela al extractor correspondiente reutilizando su sesión. Si tras consultar las fuentes disponibles persiste una duda material, aplica «Dudas no resueltas»: anótala en el bullet correspondiente o, si no hay bloque defendible, en la sección final «Clasificación no concluyente / pendientes de verificar». El modo predeterminado es no interactivo; pregunta con `question` solo si el prompt pide expresamente preguntas o modo interactivo.
 
 **Lectura fallida ≠ sin respuestas:** si un extractor informa de que no pudo leer las respuestas de un hilo (error, 404, formato inesperado), no aceptes `respuestas: []`. Devuélvele la petición para que reintente y no clasifiques ese hilo hasta tener las respuestas. Si el reintento también falla, márcalo como «no verificable» y muéstralo como limitación, nunca como 🫥 por defecto.
 
-## Relevancia del hilo
+## Relevancia por canal
 
-Solo se clasifican hilos que mencionan al squad (etiqueta de ProductForge o de sus equipos, o su nombre) o que lo implican por el canal. Un hilo que solo etiqueta a otros equipos no es del squad: no cuenta como pendiente. Anótalo como limitación si la mención es dudosa.
+Esta sección es la fuente normativa de pertenencia. `barrido.py` y `extract_channel.py` implementan los filtros; la clasificación decide después si el tema es pendiente, resuelto, ajeno o dudoso.
 
-**Canal Incidencias 🐞 (canal 2): relevancia estricta.** En este canal **no basta** con que el hilo «implique» al squad por el canal. Solo se clasifica si se cumple **al menos una** de estas dos condiciones:
+- **SQUAD Product Forge 🛠️ y PACMAN Contributors (1, 3):** el canal implica al squad; no exijas mención.
+- **Incidencias 🐞 (2):** incluye si hay mención explícita al squad/miembro en raíz o respuestas, o si una persona externa abrió el hilo y respondió alguien de ProductForge. Que el autor raíz sea miembro, por sí solo, no basta. Si un miembro abre para reclamar a otro squad, omítelo como ajeno. Un hilo potencialmente de Producto sin señal suficiente queda no concluyente.
+- **B, P, PRO Validación y Entornos Previos (4–7):** al ser públicos, no basta el canal. Incluye si hay mención al squad/etiqueta o a un miembro, o si la raíz la escribió alguien de ProductForge. No exijas URL de Producto. Los nombres de personas cuentan solo en `mentions`; las etiquetas y nombres de equipo se reconocen también en el texto.
+- **Q - Soporte API Storefront, implantaciones y Storefront API (8–16):** exige mención a Storefront/equipo **y** URL de API de Producto (`/product`, `/products` o `/productsArray`). Comprueba además el destinatario. Una mención o respuesta de un miembro prevalece; destinatario ajeno se omite; destinatario sin señal suficiente se deja no concluyente.
 
-1. **Mención directa al squad**: el raíz o alguna respuesta menciona la etiqueta o el nombre del squad (`ProductForge`, `Store Front Producto`, `ComercialProducto`, `ComercialProductoStore`, `Pacman Contributors`, `Pacman Products`) **o a un miembro de ProductForge** —lista de `team.adoc` § ProductForge, más Elias Ferreiro Borreiros—, tanto en `mentions` como en el texto del mensaje.
-2. **Participación del squad en un hilo ajeno**: el raíz lo escribió **alguien de fuera** y **al menos un miembro de ProductForge** ha respondido.
-
-Si **ninguna** se cumple, el hilo **se omite** como ajeno (motivo «sin mención ni participación del squad») y se cuenta en «Omitidos». Cuando el hilo lo atiendan personas de otro squad identificables en `team.adoc`, cita el squad propietario en el motivo: es la señal de a quién pertenece el asunto. Un hilo así no es informativo ni pendiente: no es nuestro.
-
-> **Ojo: que el raíz lo escriba un miembro del squad NO basta para entrar.** La condición 2 exige que el raíz sea de alguien **de fuera**. Antes se contaba al autor del raíz como «participación del squad», y por ahí entraban hilos que un miembro abría en este canal para pedir a **otro** equipo que revisara lo suyo. Caso real (05/11/2026): «Problemas con el cambio del filtro Tipo de grid en el buscador desde la página de Grids», abierto por un miembro del squad mencionando solo a Grids («Grids ¿le podéis echar un ojo?»). Se clasificó como 🟠 pendiente propio cuando era trabajo de Grids.
->
-> El extractor marca estos casos con `reclama_a_otro = true` y los campos `autor_raiz_es_squad` y `menciones_otras`; el índice los muestra como `[raizAUTOR, otro=Grids, RECLAMA_A_OTRO]`. Si `reclama_a_otro` es cierto, se omite como ✅ con motivo «causa fuera de Pacman, reclamada por el squad», sin valorar criticidad.
-
-- **Los hilos sin mención no se tiran en silencio.** Si un hilo de este canal no cumple la relevancia estricta, no se descarta sin más: se cuenta en «Omitidos» y, si el título sugiere que podría ser de Producto/Storefront, se anota al final como no concluyente con el enlace. No se cuenta como clasificado si no hay evidencia suficiente de relevancia. Pregunta solo en modo interactivo explícitamente solicitado.
-
-- **Excepción que prevalece**: que un miembro del squad participe **no** convierte en pendiente un hilo cuya causa está fuera y en el que el squad solo reclama revisión a otro equipo. Se aplica entonces la regla de «Hilos cuya causa está fuera de Pacman/Storefront», incluido el subcaso del hilo abierto por un miembro del squad para pedir a otro squad que revise lo suyo: **✅ omitido**, nunca pendiente.
-- **Cuidado con los hilos transversales**: en Incidencias 🐞 es habitual que el raíz lo abra una persona de Cross con varios squads en su ámbito (p. ej. PM Vertical Comercial) y que el asunto acabe en Tágticos, Grids o MenuDelux. Si nadie de ProductForge intervino y el contenido no pide nada sobre Producto/Storefront, el hilo es ajeno aunque su autor figure en `team.adoc` en otra sección.
-
-**Canales de soporte de API e implantación (Q - Soporte API Storefront e Imp. Bershka / Lefties / Massimo Dutti / Oysho / Pull and Bear / Stradivarius / Zara Home y Storefront API, todos externos; este último es sobre todo un canal de anuncios, así que muchos hilos serán informativos ⚪):** en estos canales convive funcionalidad de muchos equipos, así que la relevancia la decide el **filtro reforzado del extractor**: el hilo debe mencionar **Storefront** (o una etiqueta del squad) **y** aportar al menos una **URL de API de Producto** con segmento `/product`, `/products` o `/productsArray` en el path. Los dos requisitos son obligatorios y se evalúan sobre el hilo completo (raíz o respuestas).
-
-Los demás canales externos (B - Gestión incidencias Tecnología, P - Dudas técnicas, PRO Validación Pruebas, Incidencias Entornos Previos) se filtran **solo por mención al squad**, igual que el canal 1 (SQUAD Product Forge 🛠️) y PACMAN Contributors: no les exijas URL de Producto. El canal Incidencias 🐞 tiene además la regla estricta del párrafo anterior.
-
-- Si el extractor devuelve un hilo que cumple el filtro pero al leerlo el endpoint citado resulta **no ser de Producto** (por ejemplo, `/stores/{id}/menu`, `/tags`, `/grids`, `/checkout`, o una pantalla del frontal de Pacman), **no es del squad**: omítelo como informativo/ajeno y anótalo en una línea.
-- Al contrario: si un hilo de estos canales trata claramente un problema de Producto pero el extractor lo dejó en `descartadosPorFiltro` por no encajar en la regla literal (p. ej. la URL viene partida o sin esquema), **no lo rescates por iniciativa propia**: indícalo como limitación y, si es material, pide al extractor que lo recupere con su sesión.
-- En estos canales es frecuente que el hilo del rollout de una cadena se abra semanas antes y siga vivo. Clasifícalo por su **última actividad**, no por la fecha del raíz, y ten en cuenta la antigüedad real al valorar criticidad.
-
-### Destinatario del hilo en los canales 8-16: no todo «Storefront» es nuestro
-
-El filtro reforzado tiene un punto ciego que produjo **cuatro falsos positivos reales** en el informe del 18/10–09/11/2026: «Storefront» es el nombre genérico de la familia de APIs que también consumen Grids y Navigation, y además forma parte del nombre de **otro equipo** («Storefront Parrillas»). Hilos dirigidos a Grids o a Menú entraban como pendientes del squad.
-
-El extractor aplica ahora una decisión de **tres estados** (`destinatario_canales_externos`), **solo** cuando el hilo no menciona al squad ni tiene participación de un miembro de ProductForge:
-
-| Estado | Condición | Qué haces |
-|---|---|---|
-| **mantener** | El hilo menciona al squad, o un miembro de ProductForge participa | Se clasifica normal. **Esta condición prevalece siempre** |
-| **excluir** | Sin mención ni participación, y el raíz se dirige a otro squad de PACMAN (`pacman menú`, `menú pacman`, `menudelux`, `gridsf`, `comercialgrids`, `comercialparrillas`, `navigasf`, `tágticos`, `searchsf`…) o el hilo dice «Storefront <equipo ajeno>» | Omitir como ajeno, citando el squad real |
-| **preguntar** | Sin mención, sin participación y sin destinatario identificable | En modo predeterminado, añadir al final como no concluyente, con enlace y motivo. En modo interactivo solicitado, consultar al usuario. |
-
-- **La participación prevalece sobre todo lo demás.** Hay hilos reales que solo se salvan por ahí: «STOREFRONT // Medidas Extra - detail» no menciona al squad, pero responde Adrián Rábade (PACMAN-35944). Sin esta salvaguarda se perdería.
-- **El patrón exige el sintagma pegado** «Storefront <equipo>», nunca la palabra suelta. Medido: aceptar `\bgrids\b` suelto se comía dos hilos reales de Producto («extra-detail by reference», «Productos con nombres diferentes en storefront»), porque en hilos de Producto se habla de grids constantemente.
-- **Los «preguntar» no se excluyen ni se dan por pendientes por defecto**: van a `excluidos` con `dudoso: true`. En el modo no interactivo, anótalos en «Clasificación no concluyente / pendientes de verificar» con el enlace y explica que faltan señales para determinar el destinatario. En modo interactivo solicitado, se pueden consultar con `question`.
-- **La URL no basta para decidir.** Un listado de categoría (`/category/{id}/product?...`) sigue pasando el filtro de URL porque estrecharlo rompía casos legítimos; el destinatario es quien descarta el hilo.
-- **No se usan etiquetas** de Jira ni de Teams para decidir, ni siquiera cuando aciertan (`C-PacmanGrids` en ITSMECOM-5892704 y ITSMECOM-5898095). La regla del flujo es que un caso se decide por estado y equipo asignado; aquí, por a quién se dirige el hilo.
+Un hilo que solo reclama trabajo a otro squad no es pendiente de Products. Los casos sin señal suficiente y potencialmente relacionados con Producto no se descartan en silencio: aplica «Dudas no resueltas».
 
 ## Reglas de obligado cumplimiento antes de clasificar
 

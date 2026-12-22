@@ -9,6 +9,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from scripts.filter_sprint_threads import (
+    barrido_snapshot_payload,
     comprobar_cobertura,
     consecutive_roots_before_period,
     fetch_messages,
@@ -19,6 +20,70 @@ from scripts.filter_sprint_threads import (
 
 
 class FilterSprintThreadsTest(unittest.TestCase):
+    def test_barrido_snapshot_preserves_root_jira_and_pr_links_only(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "canal_01.json").write_text(
+                '{"canal":1,"error":null,"hilos":[{"id":"42",'
+                '"webUrl":"https://teams.test/thread/42",'
+                '"fecha":"22/12/2026 10:00","titulo":"Seguimiento",'
+                '"autor":"Autora","texto_raiz":"Comprobación de sprint",'
+                '"n_respuestas":2,"jira_keys_raiz":["PACMAN-37281"],'
+                '"prs_raiz":[],"prs":[{"url":"https://github.com/inditex/repo/pull/42"}]}],'
+                '"coverage_complete":true}',
+                encoding="utf-8",
+            )
+
+            payload = barrido_snapshot_payload(root)
+            messages, truncated, pagination_known = messages_from_payload(payload)
+            matches, roots, scanned, _, _ = filter_messages(
+                messages,
+                ["PACMAN-37281", "PACMAN-40817"],
+                {
+                    "PACMAN-37281": set(),
+                    "PACMAN-40817": {"https://github.com/inditex/repo/pull/42"},
+                },
+                date(2026, 12, 1),
+                date(2026, 12, 22),
+            )
+            complete, _ = comprobar_cobertura(
+                messages, date(2026, 12, 1), truncated, pagination_known
+            )
+
+        self.assertEqual(1, roots)
+        self.assertEqual(1, scanned)
+        self.assertEqual(1, len(matches))
+        self.assertEqual("PACMAN-37281", matches[0]["jira_matches"][0]["jira"])
+        self.assertEqual("jira_key_opening_body", matches[0]["jira_matches"][0]["matched_by"])
+        self.assertTrue(complete)
+
+    def test_barrido_snapshot_fails_on_channel_error(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "canal_01.json").write_text(
+                '{"canal":1,"error":"Graph unavailable","hilos":[]}',
+                encoding="utf-8",
+            )
+
+            with self.assertRaisesRegex(ValueError, "no terminó correctamente"):
+                barrido_snapshot_payload(root)
+
+    def test_barrido_snapshot_does_not_claim_missing_coverage(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "canal_01.json").write_text(
+                '{"canal":1,"error":null,"coverage_complete":false,"hilos":[]}',
+                encoding="utf-8",
+            )
+
+            payload = barrido_snapshot_payload(root)
+            messages, truncated, pagination_known = messages_from_payload(payload)
+            complete, _ = comprobar_cobertura(
+                messages, date(2026, 12, 1), truncated, pagination_known
+            )
+
+        self.assertFalse(complete)
+
     def test_messages_from_payload_tracks_pagination_metadata_presence(self):
         messages = [{"messageType": "message"}]
 

@@ -171,8 +171,8 @@ MENCIONES_SQUAD = (
     "pacman products",
 )
 
-# Miembros del squad (team.adoc, sección ProductForge, más Elias Ferreiro
-# Borreiros). Muchos hilos no etiquetan al squad pero sí nombran a una persona
+# Miembros del squad (team.adoc, sección ProductForge). Muchos hilos no etiquetan
+# al squad pero sí nombran a una persona
 # del equipo; sin esto se perdían hilos reales (p. ej. «Irlanda OY» y «wishlist
 # OY» en PRO Validación Pruebas, que solo mencionan a Jose Manuel Neto Delgado).
 MIEMBROS_SQUAD = (
@@ -184,13 +184,11 @@ MIEMBROS_SQUAD = (
     "beatriz adrian",
     "jose baz",
     "juan manuel magarino",
-    "luis gijon",
     "aaron blanco",
     "david gomez alvarez",
     "francisco javier corchado",
     "jose manuel neto",
     "vicente vidal",
-    "elias ferreiro",
 )
 
 # Squads y equipos AJENOS a ProductForge. Se usan para distinguir un hilo que
@@ -330,6 +328,7 @@ def enlaces(m) -> list[str]:
 
 # PR de GitHub: https://github.com/<owner>/<repo>/pull/<n>
 PR_RE = re.compile(r"github\.com/([\w.-]+)/([\w.-]+)/pull/(\d+)")
+JIRA_KEY_RE = re.compile(r"\b([A-Z][A-Z0-9]+-\d+)\b", re.I)
 
 
 def prs_del_hilo(raiz, respuestas) -> list[dict]:
@@ -354,6 +353,16 @@ def prs_del_hilo(raiz, respuestas) -> list[dict]:
                     },
                 )
     return list(vistos.values())
+
+
+def enlaces_jira_raiz(raiz) -> list[str]:
+    """Claves Jira del título, texto y hrefs de la raíz, sin leer respuestas."""
+    valores = [texto(raiz), *enlaces(raiz)]
+    return list(dict.fromkeys(
+        clave.upper()
+        for valor in valores
+        for clave in JIRA_KEY_RE.findall(valor or "")
+    ))
 
 
 def a_madrid(iso: str) -> str:
@@ -435,12 +444,8 @@ def es_del_squad(nombre: str) -> bool:
 
 
 def squad_participa(raiz, respuestas) -> bool:
-    """True si algún miembro de ProductForge escribe en el hilo.
-
-    No basta con el autor del raíz: en Incidencias 🐞 hay hilos abiertos por
-    otras personas en los que el squad entra a responder, y esos sí son nuestros.
-    """
-    return any(es_del_squad(autor(m)) for m in [raiz] + list(respuestas or []))
+    """True si un miembro de ProductForge responde a un raíz ajeno."""
+    return any(es_del_squad(autor(m)) for m in (respuestas or []))
 
 
 def menciona_squad(
@@ -504,6 +509,26 @@ def raiz_reclama_a_otro(raiz, respuestas) -> bool:
     if not squads_ajenos(raiz):
         return False
     return not any(menciona_squad(m) for m in [raiz] + list(respuestas or []))
+
+
+def relevancia_incidencias(raiz, respuestas) -> tuple[bool, str]:
+    """Apply the strict relevance rule for the Incidencias channel."""
+    todos = [raiz] + list(respuestas or [])
+    if any(menciona_squad(m) for m in todos):
+        return True, ""
+    if raiz_reclama_a_otro(raiz, respuestas):
+        return False, "causa fuera de Pacman, reclamada por el squad"
+    raiz_ajeno = not es_del_squad(autor(raiz))
+    if raiz_ajeno and squad_participa(raiz, respuestas):
+        return True, ""
+    return False, "sin mención ni participación del squad"
+
+
+def relevancia_canal_publico(raiz, respuestas) -> bool:
+    """Public support channels need a squad signal or a squad-authored root."""
+    return any(menciona_squad(m) for m in [raiz] + list(respuestas or [])) or es_del_squad(
+        autor(raiz)
+    )
 
 
 def destinatario_canales_externos(raiz, respuestas) -> tuple[str, str]:
@@ -601,7 +626,7 @@ def raices(
     canal: str,
     paginas: int = 8,
     request_stats: RequestStats | None = None,
-) -> list:
+) -> tuple[list, bool]:
     """Posts raíz del canal, siguiendo @odata.nextLink."""
     url = f"{GRAPH_BETA}/teams/{team}/channels/{canal}/messages?$top=50"
     salida, pagina = [], 0
@@ -610,7 +635,7 @@ def raices(
         salida.extend(ChannelMessage.from_json(x) for x in datos.get("value", []))
         pagina += 1
         url = datos.get("@odata.nextLink")
-    return salida
+    return salida, not bool(url)
 
 
 # Nota de rendimiento (medido en este workspace):
@@ -630,7 +655,7 @@ def raices_con_respuestas(
     paginas: int = 8,
     paginas_vacias: int = 2,
     request_stats: RequestStats | None = None,
-) -> tuple[list, dict[str, list]]:
+) -> tuple[list, dict[str, list], bool]:
     """Posts raíz del canal CON sus respuestas incrustadas en la misma página.
 
     `$expand=replies` devuelve hasta 200 respuestas por hilo dentro de la propia
@@ -663,6 +688,7 @@ def raices_con_respuestas(
     raices_, por_hilo = [], {}
     pagina = 0
     vacias = 0
+    cobertura_completa = False
     while url and pagina < paginas:
         datos = _get(client, url, request_stats=request_stats)
         crudos = datos.get("value", [])
@@ -690,6 +716,7 @@ def raices_con_respuestas(
                 (b.get("createdDateTime") or "" for b in crudos), default=""
             )
             if mas_antiguo and not esta_en_rango(mas_antiguo, desde):
+                cobertura_completa = True
                 if os.environ.get("PF_TEAMS_VERBOSE_PAGINAS"):
                     print(
                         f"aviso: parada tras {pagina} páginas en el canal {canal} "
@@ -698,7 +725,9 @@ def raices_con_respuestas(
                     )
                 break
         url = datos.get("@odata.nextLink")
-    return raices_, por_hilo
+        if not url:
+            cobertura_completa = True
+    return raices_, por_hilo, cobertura_completa
 
 
 # ── Núcleo ───────────────────────────────────────────────────────────────────
@@ -715,20 +744,24 @@ def extraer(
     verbose: bool = False,
     excluidos_out: list | None = None,
     request_stats: RequestStats | None = None,
+    cobertura_out: list[bool] | None = None,
 ) -> list[dict]:
     client = graph_client()
     request_stats = request_stats or RequestStats()
 
     todos, por_hilo = [], {}
+    cobertura_completa = False
     try:
-        todos, por_hilo = raices_con_respuestas(
+        todos, por_hilo, cobertura_completa = raices_con_respuestas(
             client, team, canal, desde, request_stats=request_stats
         )
     except Exception as exc:
         # Si `$expand=replies` fallara (cambio de contrato de Graph, 400…), se
         # degrada a la vía clásica: listado plano + respuestas hilo a hilo.
         print(f"aviso: $expand=replies no disponible ({exc}); vía clásica", file=sys.stderr)
-        todos = raices(client, team, canal, request_stats=request_stats)
+        todos, cobertura_completa = raices(client, team, canal, request_stats=request_stats)
+    if cobertura_out is not None:
+        cobertura_out.append(cobertura_completa)
     # Fuera eventos de sistema (altas/bajas de miembros, reuniones).
     todos = [r for r in todos if r.message_type == "message"]
 
@@ -809,68 +842,28 @@ def extraer(
             continue  # antiguo sin actividad en el rango
 
         if mencion_obligatoria == MENCION_ESTRICTA:
-            # Canal 2 (Incidencias 🐞): relevancia estricta. Exige mención
-            # EXPLÍCITA al squad o a un miembro de ProductForge en algún mensaje
-            # del hilo. Antes bastaba con que un miembro participara, incluido el
-            # autor del raíz, y por ahí entraba como pendiente un hilo abierto por
-            # el squad para reclamar a Grids (05/11/2026, «Problemas con el cambio
-            # del filtro Tipo de grid»).
-            #
-            # La única excepción es un hilo abierto por alguien de FUERA en el que
-            # un miembro del squad entra a responder: esos sí son nuestros.
-            #
-            # Los hilos sin mención no se tiran en silencio: se acumulan en
-            # `excluidos` con su motivo, para poder contarlos en «Omitidos» y
-            # preguntar al usuario si alguno parece materialmente nuestro.
-            #
-            # Casos (en orden):
-            #  - raíz del squad + etiqueta a otro squad + nadie nos menciona
-            #    ⇒ reclamación a otro equipo, se excluye (falso positivo real).
-            #  - raíz del squad sin mencionar a nadie
-            #    ⇒ tema propio del squad, SE QUEDA: somos nosotros quienes
-            #      reportamos una incidencia en este canal.
-            #  - raíz de fuera sin mención y sin participación nuestra ⇒ ajeno.
-            sin_mencion = not any(menciona_squad(m) for m in [raiz] + rr)
-            if sin_mencion:
-                if raiz_reclama_a_otro(raiz, rr):
-                    excluidos.append(
-                        {
-                            "id": raiz.id,
-                            "webUrl": raiz.raw.get("webUrl"),
-                            "titulo": raiz.raw.get("subject") or (texto(raiz)[:90] or "(sin asunto)"),
-                            "autor": autor(raiz),
-                            "fecha": a_madrid(raiz.created),
-                            "n_respuestas": len(rr),
-                            "texto_raiz": texto(raiz),
-                            "autor_raiz_es_squad": True,
-                            "menciones_otras": squads_ajenos(raiz),
-                            "reclama_a_otro": True,
-                            "motivo": "causa fuera de Pacman, reclamada por el squad",
-                        }
-                    )
-                    continue
-                if not es_del_squad(autor(raiz)) and not squad_participa(raiz, rr):
-                    excluidos.append(
-                        {
-                            "id": raiz.id,
-                            "webUrl": raiz.raw.get("webUrl"),
-                            "titulo": raiz.raw.get("subject") or (texto(raiz)[:90] or "(sin asunto)"),
-                            "autor": autor(raiz),
-                            "fecha": a_madrid(raiz.created),
-                            "n_respuestas": len(rr),
-                            "texto_raiz": texto(raiz),
-                            "autor_raiz_es_squad": False,
-                            "menciones_otras": squads_ajenos(raiz),
-                            "reclama_a_otro": False,
-                            "motivo": "sin mención ni participación del squad",
-                        }
-                    )
-                    continue
+            relevante, motivo = relevancia_incidencias(raiz, rr)
+            if not relevante:
+                autor_squad = es_del_squad(autor(raiz))
+                reclama_a_otro = motivo == "causa fuera de Pacman, reclamada por el squad"
+                excluidos.append(
+                    {
+                        "id": raiz.id,
+                        "webUrl": raiz.raw.get("webUrl"),
+                        "titulo": raiz.raw.get("subject") or (texto(raiz)[:90] or "(sin asunto)"),
+                        "autor": autor(raiz),
+                        "fecha": a_madrid(raiz.created),
+                        "n_respuestas": len(rr),
+                        "texto_raiz": texto(raiz),
+                        "autor_raiz_es_squad": autor_squad,
+                        "menciones_otras": squads_ajenos(raiz),
+                        "reclama_a_otro": reclama_a_otro,
+                        "motivo": motivo,
+                    }
+                )
+                continue
         elif mencion_obligatoria:
-            # Resto de canales con mención: vale mencionar al squad **o** que lo
-            # haya abierto un miembro (sus hilos son trabajo del squad aunque no
-            # se etiquete a sí mismo).
-            if not any(menciona_squad(m) for m in [raiz] + rr) and not es_del_squad(autor(raiz)):
+            if not relevancia_canal_publico(raiz, rr):
                 continue
 
         cuerpo = " ".join(
@@ -965,6 +958,11 @@ def extraer(
                         if any(p in _sin_tildes(men) for p in MENCIONES_SQUAD)
                     }
                 ),
+                # El filtro offline del sprint necesita conservar la evidencia
+                # de apertura: `texto_raiz` elimina los href y `prs` incluye
+                # enlaces de respuestas.
+                "jira_keys_raiz": enlaces_jira_raiz(raiz),
+                "prs_raiz": prs_del_hilo(raiz, []),
                 "respuestas": [
                     {
                         "autor": autor(m),

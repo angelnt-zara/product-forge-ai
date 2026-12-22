@@ -61,6 +61,72 @@ def messages_from_payload(payload: Any) -> tuple[list[dict[str, Any]], bool, boo
     return data, truncated, pagination_known
 
 
+def barrido_snapshot_payload(directory: Path) -> dict[str, Any]:
+    """Adapt the shared incidencias Barrido snapshot for offline sprint matching."""
+    channel_file = directory / "canal_01.json"
+    if not channel_file.is_file():
+        raise ValueError("El snapshot no contiene canal_01.json")
+
+    try:
+        channel = json.loads(channel_file.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise ValueError("No se puede leer el snapshot del canal Product Forge") from error
+
+    if channel.get("canal") != 1 or channel.get("error"):
+        raise ValueError("El barrido del canal Product Forge no terminó correctamente")
+    if not isinstance(channel.get("coverage_complete"), bool):
+        raise ValueError("El snapshot no incluye la cobertura del canal Product Forge")
+
+    messages = []
+    for thread in channel.get("hilos") or []:
+        raw_date = thread.get("fecha") or ""
+        try:
+            created = datetime.strptime(raw_date, "%d/%m/%Y %H:%M").replace(tzinfo=MADRID)
+        except ValueError as error:
+            raise ValueError("El snapshot contiene una fecha de raíz no verificable") from error
+
+        if "jira_keys_raiz" not in thread or "prs_raiz" not in thread:
+            raise ValueError("El snapshot no conserva los enlaces de apertura del hilo")
+
+        # Solo se proyectan claves Jira y PRs del raíz. Las URLs de respuestas
+        # no deben convertir retrospectivamente un mensaje en otra tarea.
+        pr_urls = [
+            pr.get("url", "")
+            for pr in thread.get("prs_raiz") or []
+            if isinstance(pr, dict) and pr.get("url")
+        ]
+        issue_keys = thread.get("jira_keys_raiz") or []
+        body = " ".join([thread.get("texto_raiz") or "", *issue_keys, *pr_urls])
+        messages.append(
+            {
+                "id": thread.get("id"),
+                "webUrl": thread.get("webUrl"),
+                "messageType": "message",
+                "createdDateTime": created.isoformat(),
+                "subject": thread.get("titulo") or "",
+                "body": {"content": body},
+                "from": {"user": {"displayName": thread.get("autor") or ""}},
+                "@microsoft.graph.hasReplies": bool(thread.get("n_respuestas")),
+            }
+        )
+
+    messages.sort(
+        key=lambda message: datetime.fromisoformat(message["createdDateTime"]),
+        reverse=True,
+    )
+    coverage_complete = channel["coverage_complete"]
+    return {
+        "data": messages,
+        "_barrido_coverage_complete": coverage_complete,
+        "metadata": {
+            "pagination": {
+                "truncated": not coverage_complete,
+                "hasNextPage": not coverage_complete,
+            }
+        },
+    }
+
+
 def plain_text(value: str) -> str:
     """Strip HTML tags for matching and concise previews."""
     return unescape(TAG_RE.sub(" ", value or "")).replace("\xa0", " ")
@@ -258,6 +324,11 @@ def main() -> int:
     parser.add_argument("--pages", type=int, default=8, help="Páginas de una sola consulta; máximo 8")
     parser.add_argument("--top", type=int, default=50, help="Mensajes por página")
     parser.add_argument("--input-json", type=Path, help="Fixture local para probar sin consultar Teams")
+    parser.add_argument(
+        "--barrido-dir",
+        type=Path,
+        help="Snapshot local de barrido.py; evita una segunda lectura del canal en la daily combinada",
+    )
     args = parser.parse_args()
     if args.pages < 1 or args.pages > 8:
         parser.error("--pages debe estar entre 1 y 8")
@@ -267,11 +338,17 @@ def main() -> int:
     today = datetime.now(MADRID).date()
     start_date = args.start_date or (today - timedelta(days=30))
     try:
-        payload = (
-            json.loads(args.input_json.read_text(encoding="utf-8"))
-            if args.input_json
-            else fetch_messages(args.top, args.pages)
-        )
+        if args.input_json and args.barrido_dir:
+            raise ValueError("Usa solo una fuente: --input-json o --barrido-dir")
+        if args.barrido_dir:
+            payload = barrido_snapshot_payload(args.barrido_dir)
+            barrido_coverage = payload.pop("_barrido_coverage_complete")
+        elif args.input_json:
+            payload = json.loads(args.input_json.read_text(encoding="utf-8"))
+            barrido_coverage = None
+        else:
+            payload = fetch_messages(args.top, args.pages)
+            barrido_coverage = None
         messages, source_truncated, pagination_known = messages_from_payload(payload)
         prs_by_key: dict[str, set[str]] = {}
         for issue_key, pr_url in args.pr:
@@ -286,6 +363,8 @@ def main() -> int:
             pagination_known,
             input_fixture=args.input_json is not None,
         )
+        if barrido_coverage is not None:
+            coverage_complete = barrido_coverage
     except (OSError, ValueError, RuntimeError) as error:
         print(json.dumps({"error": str(error)}, ensure_ascii=False), file=sys.stderr)
         return 1
