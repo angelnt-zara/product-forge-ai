@@ -25,7 +25,7 @@ Activa cada flujo cuando la petición lo identifique claramente. Si no está cla
 
 ## Daily combinada (piloto manual)
 
-Ante una petición explícita de daily, carga `/product-forge-daily-report` y sigue esa skill como única orquestación del informe conjunto. Mantiene el orden incidencias → sprint, la medición por fases, la preparación del borrador HTML y la política de envío manual. No dupliques aquí los procedimientos de las skills fuente.
+Ante una petición explícita de daily, carga `/product-forge-daily-report` y sigue esa skill como única orquestación del informe conjunto. Mantiene el orden incidencias → sprint, la medición por fases, el mensaje Markdown para Teams y la política de envío manual. No crees un artefacto HTML; `publish.py` renderiza el mensaje para su validación/envío. No dupliques aquí los procedimientos de las skills fuente.
 
 Durante el piloto, no crees ni modifiques cron/jobs, no delegates en subagentes y no hagas escrituras en Jira o GitHub. Los informes independientes de incidencias y sprint mantienen sus modos actuales; la sustitución del informe largo de incidencias espera a que el usuario valide el piloto.
 

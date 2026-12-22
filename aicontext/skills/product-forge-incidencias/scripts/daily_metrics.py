@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 MADRID = ZoneInfo("Europe/Madrid")
 STEP_NAMES = (
     "incidents_teams",
@@ -32,6 +32,7 @@ STEP_NAMES = (
     "composition_validation",
     "teams_dry_run",
     "teams_publication",
+    "metrics_preparation",
 )
 OUTCOMES = {"success", "partial", "failed", "skipped"}
 DURATION_QUALITIES = {"measured", "estimated", "unavailable"}

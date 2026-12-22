@@ -37,7 +37,7 @@ class DailyMetricsTest(unittest.TestCase):
     def test_template_has_all_steps_and_no_content_fields(self):
         template = daily_metrics.template_record()
 
-        self.assertEqual(3, template["schema_version"])
+        self.assertEqual(4, template["schema_version"])
         self.assertEqual(
             list(daily_metrics.STEP_NAMES),
             [step["name"] for step in template["steps"]],
@@ -47,6 +47,7 @@ class DailyMetricsTest(unittest.TestCase):
             all(set(step) == daily_metrics.STEP_FIELDS for step in template["steps"])
         )
         self.assertTrue(all(step["spans"] == [] for step in template["steps"]))
+        self.assertEqual("metrics_preparation", template["steps"][-1]["name"])
 
     def test_validate_adds_run_id_and_calculates_total_duration(self):
         normalized = daily_metrics.validate_record(record_fixture())
