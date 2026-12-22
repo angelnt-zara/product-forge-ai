@@ -1,0 +1,20 @@
+aicontext/agents/product-forge-scrum-master.md
+  h_46798eb9f7d88a 31,33
+aicontext/skills/product-forge-github/SKILL.md
+  h_46798eb9f7d88a 12,15,18-20
+aicontext/skills/product-forge-sprint-status/SKILL.md
+  h_46798eb9f7d88a 12-16,30-36
+plan.md
+  h_46798eb9f7d88a 25-26,82,92,126,139
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "ec1d365fb7530d0e245ee87d6517f32d17da233f",
+  "prompts": {},
+  "humans": {
+    "h_46798eb9f7d88a": {
+      "author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}
