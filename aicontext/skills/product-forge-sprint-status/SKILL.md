@@ -8,7 +8,7 @@ description: "Prepara un resumen muy breve de las tareas del sprint de Product F
 ## Algoritmo
 
 1. **Resolver el sprint** del board Product Forge `81970`: usar el activo; si no hay uno iniciado, el futuro que debería iniciarse durante la semana actual. En el MCP de Jira, pasar `board_id` (y `sprint_id`) como cadena, por ejemplo `"81970"`. Si no se puede elegir uno inequívocamente por fechas/nombre, aclararlo.
-2. **Obtener las tareas padre** del sprint, paginando Jira. Excluir subtareas (campo `parent` informado o tipo Sub-tarea) y terminales (`Cerrada`/`Closed`, `Accepted`, `Discarded`, `Deployed`). Para las demás, recoger clave, título, estado, prioridad y persona asignada.
+2. **Obtener las tareas padre** del sprint, paginando Jira. En `jira_get_sprint_issues`, solicitar solo `fields=summary,status,issuetype,parent,priority,assignee` (la clave y el orden del sprint los devuelve Jira aparte). Excluir subtareas (`parent` informado o tipo Sub-tarea) y terminales (`Cerrada`/`Closed`, `Accepted`, `Discarded`, `Deployed`). No pedir descripción, fechas, labels ni `*all`: no se usan para seleccionar ni presentar las tareas.
 3. **Buscar y consolidar las PRs de cada Jira** en GitHub sin repetir consultas:
    - Antes de buscar, llama una sola vez a `github.get_me` para establecer el contexto de permisos. Ejecuta `search_pull_requests` una vez por Jira padre, en paralelo; comprueba `total_count` y pagina esa misma búsqueda solo si hace falta. No repitas la búsqueda para transformar, filtrar o resumir resultados.
    - Confirma la asociación por clave/título/cuerpo o enlace y descarta coincidencias incidentales. Normaliza y deduplica las PRs por `owner/repo/number`, conservando todas las claves Jira relacionadas, para no volver a leer una PR compartida.
