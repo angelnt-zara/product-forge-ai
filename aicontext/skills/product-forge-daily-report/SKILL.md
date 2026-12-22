@@ -16,12 +16,12 @@ description: >-
 
 ## Flujo
 
-1. Crear un temporal bajo `$PWD/.aicontext/deliverables/`; guardar plantilla v4 y `started_at`.
+1. Crear un temporal bajo `$PWD/.aicontext/deliverables/`; generar `$TMP/metrics.json` con `daily_metrics.py --compact-template --template-output` y guardar `started_at`. Medir esa operación bajo `timing/metrics_preparation/template` con `daily_timing.py`.
 2. En paralelo: sprint activo del board `81970`, búsqueda ITSMECOM según `/product-forge-incidencias` y un `barrido.py` compartido desde la fecha local más antigua entre hoy−30 días y el primer día del mes, convertida a UTC. Para obtención, paginación y compactación de Jira, seguir `/product-forge-jira` y las skills fuente; no devolver payloads Jira completos al contexto.
-3. Obtener issues padre según `/product-forge-sprint-status` y buscar PRs una vez por clave. Filtrar raíces de sprint offline desde el snapshot; seleccionar incidencias y raíces de sprint y llamar a `detalle.py` una sola vez con su unión.
+3. Obtener issues padre según `/product-forge-sprint-status` y buscar PRs una vez por clave. Filtrar raíces de sprint offline desde el snapshot. Completar la selección de incidencias y raíces de sprint antes de invocar `detalle.py`; unir y deduplicar sus IDs y llamarlo una sola vez. Ejecutar esa llamada bajo `daily_timing.py` en `timing/incidents_teams/detalle/` con `--json --max-resp 4 --chars 900 --root-chars 1800`; raíces sin respuestas se conservan íntegras. La proyección fragmenta raíces largas, limita URLs de producto y marca cada recorte.
 4. Verificar claves ITSMECOM citadas por estado y `Equipo Asignado`, reutilizando los resultados de la búsqueda principal y consultando solo las claves ausentes. Leer comentarios solo de tickets abiertos pertinentes y usar `/product-forge-jira` para recuperar los tres más recientes. No leer comentarios de tickets cerrados o fuera de la cola si solo se necesita verificar estado/equipo. Descripción solo si falta información esencial. Deduplicar PRs; leer checks una vez por PR abierta única del sprint.
-5. Clasificar y decidir cierres con Jira y los propios hilos. No consultar el chat de Incidencias ni informes anteriores; no modificar la memoria de omitidos.
-6. Redactar un único mensaje Markdown plano —sin tablas ni listas anidadas— con `Daily Product Forge · <fecha>`, `Incidencias` y `Sprint Status <nombre>, <día>`, en ese orden. Última línea: `🤖 *Mensaje generado con IA*`. No guardar fichero HTML; `publish.py` genera el render HTML transitorio para Teams.
+5. Clasificar y decidir cierres con las proyecciones recopiladas. Hacer una sola pasada de clasificación y composición; no releer por partes una salida ya consultada ni repetir la extracción de detalle. Si un recorte o dato ausente afecta a la decisión, conservar la incertidumbre o hacer una consulta dirigida antes de cerrar las fuentes. No consultar el chat de Incidencias ni informes anteriores; no modificar la memoria de omitidos.
+6. Redactar en esa misma pasada un único mensaje Markdown plano —sin tablas ni listas anidadas— con `Daily Product Forge · <fecha>`, `Incidencias` y `Sprint Status <nombre>, <día>`, en ese orden. Última línea: `🤖 *Mensaje generado con IA*`. No guardar fichero HTML; `publish.py` genera el render HTML transitorio para Teams.
 7. Guardar `daily-product-forge-<fecha>.md` y validar una vez:
 
    ```bash
@@ -33,8 +33,24 @@ description: >-
 
 ## Métricas
 
-- Usar `daily_metrics.py --template`; conservar todos los `STEP_NAMES` v4 y marcar `skipped` lo no usado.
-- Medir lotes MCP con timestamps de pared dentro de `execute`. Medir scripts, CLI y fallbacks REST con `scripts/daily_timing.py`; no lanzar comandos auxiliares sin wrapper. Guardar stdout/stderr solo en el temporal y proyectar respuestas a los campos necesarios antes de devolverlas al contexto.
+- Usar `daily_metrics.py --compact-template`; el ensamblador repone todos los `STEP_NAMES` v4 y marca `skipped` los no usados.
+- Medir lotes MCP con timestamps de pared dentro de `execute`. Medir scripts, CLI y fallbacks REST con `scripts/daily_timing.py`, guardando sus resultados bajo `$TMP/timing/<STEP_NAME>/<operacion>/`; no lanzar comandos auxiliares sin wrapper. Guardar stdout/stderr solo en el temporal y proyectar respuestas a los campos necesarios antes de devolverlas al contexto.
 - Fases secuenciales: triage, correlaciones, clasificación, composición/validación y `metrics_preparation`. Marcar inicio/fin inmediatamente; cerrar antes de otra herramienta. Registrar la misma ventana de `detalle.py` en incidencias y respuestas de sprint; la unión de spans no duplica el wall total.
 - Si un límite no se midió, duración `unavailable`, nunca estimada. No registrar mensajes, nombres, títulos, claves, URLs, comandos ni cuerpos en métricas.
+- Crear el payload compacto v4 al iniciar y guardar solo las etapas usadas, sus contadores/resultados y spans MCP/fase. Antes del append, pasar `--timing-root "$TMP/timing"` a `daily_metrics.py` para expandir todos los `STEP_NAMES`, importar spans locales/dry-run e incrementar `errors` si un comando falla o agota el tiempo; no copiar spans locales a mano ni importar contenido de stdout/stderr. Si la unión de detalle contiene raíces de sprint, compartir la ventana de detalle con `--share-timing sprint_teams_replies=incidents_teams/detalle/timing.json`; si no, dejar `sprint_teams_replies` como `skipped` y omitir el alias.
+- En el payload, `steps` es un mapa `STEP_NAME -> {outcome, counters, spans}`. Para spans MCP/fase basta `kind`, `started_at` y `finished_at`; el helper deriva la duración. Las etapas omitidas se completan como `skipped`.
 - Anexar v4 a `$PWD/.aicontext/deliverables/product-forge-daily-metrics.jsonl`; conservar Markdown y JSONL y limpiar solo el temporal. Mostrar fuera del mensaje pared, herramientas, fases, solape, cobertura y mayores huecos. No evaluar el objetivo de 1–2 minutos hasta tres ejecuciones completas.
+
+Para el detalle de Teams, guardar la salida JSON de una única llamada con `--max-resp 4 --chars 900 --root-chars 1800`; no truncar raíces sin respuestas. Concatenar `texto_raiz_partes` al interpretar la raíz. Leer esa proyección completa una vez, no abrir los JSON de canal ni dividir la salida en lecturas sucesivas. Si una raíz o respuesta queda recortada y ese texto cambia la decisión, mantener la incertidumbre.
+
+Append de métricas desde el temporal. Medir el propio escritor fuera de `timing-root` para no importar su span en un reintento:
+
+```bash
+python3 .opencode/skills/product-forge-incidencias/scripts/daily_timing.py \
+  --out-dir "$TMP/metrics_append_timing" --cwd "$PWD" -- \
+  python3 .opencode/skills/product-forge-incidencias/scripts/daily_metrics.py \
+    --output "$PWD/.aicontext/deliverables/product-forge-daily-metrics.jsonl" \
+    --timing-root "$TMP/timing" \
+    --share-timing sprint_teams_replies=incidents_teams/detalle/timing.json \
+    < "$TMP/metrics.json"
+```

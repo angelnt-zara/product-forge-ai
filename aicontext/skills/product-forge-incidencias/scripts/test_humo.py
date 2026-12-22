@@ -14,6 +14,8 @@ cuenta:
    y emite la JQL de verificación troceada.
 6. La memoria compartida de omisiones solo oculta el hilo hasta la siguiente
    actividad; las herramientas auxiliares no recuperan hilos omitidos.
+7. El modo JSON de `detalle.py` proyecta únicamente los campos necesarios,
+   conserva raíces sin respuesta y marca los recortes de texto.
 
 Uso:
     python3 scripts/test_humo.py
@@ -24,6 +26,8 @@ import argparse
 import json
 import sys
 import tempfile
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
@@ -134,6 +138,90 @@ def main() -> int:
             "hilo corto no se recorta",
             not (len(por_id["1001"]["respuestas"]) > detalle.UMBRAL_LARGO),
         )
+
+        print("2a. proyección compacta para el snapshot")
+        largo["texto_raiz"] = "R" * 100
+        largo["urls_producto"] = [f"https://example.invalid/{i}" for i in range(5)]
+        proyeccion = detalle.compactar_hilo(
+            largo, max_resp=2, chars=20, root_chars=10
+        )
+        check("trunca raíces con respuestas y lo señala", proyeccion["texto_raiz_truncado"])
+        check(
+            "mantiene el límite de caracteres del raíz",
+            len("".join(proyeccion["texto_raiz_partes"])) == 11,
+        )
+        check("mantiene solo las respuestas recientes", len(proyeccion["respuestas"]) == 2)
+        check(
+            "limita URLs de producto y conserva su recuento",
+            len(proyeccion["urls_producto"]) == 3
+            and proyeccion["urls_producto_count"] == 5
+            and proyeccion["urls_producto_omitidas"] == 2
+            and proyeccion["urls_producto_truncadas"] == 3,
+        )
+        check(
+            "marca el recorte de respuestas",
+            proyeccion["respuestas_anteriores_omitidas"]
+            and all(respuesta["texto_truncado"] for respuesta in proyeccion["respuestas"]),
+        )
+        check(
+            "no expone campos internos del recolector",
+            set(proyeccion)
+            == {
+                "id",
+                "canal",
+                "canal_nombre",
+                "fecha",
+                "autor",
+                "titulo",
+                "webUrl",
+                "n_respuestas",
+                "menciones_squad",
+                "menciones_otras",
+                "reclama_a_otro",
+                "urls_producto",
+                "urls_producto_count",
+                "urls_producto_omitidas",
+                "urls_producto_truncadas",
+                "texto_raiz_partes",
+                "texto_raiz_truncado",
+                "respuestas",
+                "respuestas_anteriores_omitidas",
+            },
+        )
+        sin_respuestas = por_id["1001"]
+        sin_respuestas["respuestas"] = []
+        sin_respuestas["n_respuestas"] = 0
+        sin_respuestas["texto_raiz"] = "raíz completa " + ("x" * 50)
+        raiz_unica = detalle.compactar_hilo(sin_respuestas, chars=20, root_chars=3)
+        check(
+            "conserva íntegra la raíz sin respuestas",
+            "".join(raiz_unica["texto_raiz_partes"]) == sin_respuestas["texto_raiz"]
+            and not raiz_unica["texto_raiz_truncado"],
+        )
+        check(
+            "divide el raíz completo en fragmentos acotados",
+            all(len(parte) <= 20 for parte in raiz_unica["texto_raiz_partes"]),
+        )
+        salida_json = StringIO()
+        with patch.object(
+            sys,
+            "argv",
+            [
+                "detalle.py",
+                str(base),
+                "--json",
+                "--max-resp",
+                "2",
+                "--chars",
+                "20",
+                "1002",
+            ],
+        ), redirect_stdout(salida_json):
+            codigo = detalle.main()
+        respuesta = json.loads(salida_json.getvalue())
+        check("modo JSON termina correctamente", codigo == 0)
+        check("modo JSON proyecta el ID solicitado", respuesta["requested_ids"] == ["1002"])
+        check("modo JSON devuelve una salida compacta", len(respuesta["threads"]) == 1)
 
         print("3. extracción de PR desde href")
         # `enlaces` acepta ChannelMessage o el dict crudo (rama de respaldo); el

@@ -122,9 +122,9 @@ La fase inicial será manual, con destino de pruebas `48:notes`; no se configura
 - **Repo**: `product-forge-ai` para las instrucciones; el registro de ejecuciones vive en el workspace consumidor, fuera del repositorio de skills.
 - **Where**: `aicontext/agents/product-forge-scrum-master.md`; instrucciones de medición en `aicontext/skills/product-forge-incidencias/SKILL.md`; telemetría del barrido en `aicontext/skills/product-forge-incidencias/scripts/{barrido.py,extract_channel.py}`; helper y tests en `aicontext/skills/product-forge-incidencias/scripts/{daily_metrics.py,test_daily_metrics.py,test_humo.py}`; JSONL en `app-pacman/runtimes/products/.aicontext/deliverables/product-forge-daily-metrics.jsonl`.
 - **How**:
-  - Registrar por ejecución las doce etapas ya definidas y un span por lote MCP o script local, con tipo de operación, timestamps ISO-8601 y duración; no guardar argumentos ni resultados del lote.
+  - Registrar por ejecución las etapas ya definidas y un span por lote MCP o script local, con tipo de operación, timestamps ISO-8601 y duración; no guardar argumentos ni resultados del lote.
   - Medir cada lote paralelo con un único intervalo de pared y acumular solo lotes secuenciales por etapa. Derivar la unión de spans para obtener tiempo instrumentado sin doble contar concurrencia y registrar los huecos de pared no cubiertos como `unattributed`, con inicio/fin y etapas vecinas, sin inferir su causa.
-  - Inicializar el registro junto con la plantilla; no envolver deliberación del agente en un span. Mantener `duration_quality=unavailable` en clasificación/redacción cuando no haya una operación instrumental que medir, aunque el tiempo total de pared siga mostrando esa fase dentro de la ejecución.
+  - Inicializar el registro junto con la plantilla. Añadir spans `agent_phase_wall` solo para las fases operativas con límites observables; son pared de fase, no cómputo puro ni atribución causal. Si un límite no se midió, dejarlo `unavailable`.
   - Añadir al barrido canónico contadores de GET de Graph, páginas correctas y reintentos, sin cambiar número de páginas, criterio de parada ni filtros. Contar aparte la única lectura auxiliar de la issue de omisiones.
   - Por etapa guardar duración observada o `unavailable`, spans medidos, número de llamadas/páginas, elementos candidatos/procesados, reintentos, errores/limitaciones e incertidumbres o correcciones detectadas en la revisión manual.
   - Reducir el coste de contexto devolviendo desde `execute` solo proyecciones de los campos requeridos; no imprimir respuestas MCP completas si el flujo utiliza solo un subconjunto.
@@ -209,3 +209,32 @@ La fase inicial será manual, con destino de pruebas `48:notes`; no se configura
 **Critical path**: Task 1 → Task 2 → Task 4 → Task 5 → Task 6.
 
 **Parallelizable**: Task 3 puede prepararse en paralelo con Task 2.
+
+---
+
+## Follow-up de rendimiento tras la primera daily medida
+
+**Issue**: https://github.com/angelnt-zara/product-forge-ai/issues/5
+
+**Decisión**: aplicar compactación del snapshot, síntesis en una pasada e instrumentación más útil por subfase. Se excluye expresamente cambiar la secuencia/lotes de adquisición de fuentes.
+
+### Alcance
+
+- Proyectar los resultados ya obtenidos de Teams, Jira y GitHub a un snapshot compacto, preservando evidencia, cobertura e incertidumbres; no cambiar filtros, consultas, paginación ni número de lecturas de fuentes.
+- Determinar antes de leer detalles la unión de incidencias candidatas y raíces del sprint; usar una única invocación local de `detalle.py` para esa unión.
+- Entregar el snapshot a una única pasada de clasificación y composición. Mantener la validación `publish.py --dry-run` y la política de publicación manual.
+- Automatizar el ensamblado/validación del registro v4 a partir de spans ya medidos, sin guardar contenido, nombres, claves Jira, URLs ni comandos.
+- Registrar subfases de orquestación como tiempo de pared, dejando claro que no representan cómputo puro ni atribuyen la demora a una operación concreta. Mantener `unavailable` cuando no exista una medición fiable.
+
+### Fuera de alcance
+
+- No reagrupar ni reordenar las llamadas a las fuentes (propuesta 1 descartada por el usuario).
+- No automatizar la clasificación semántica, cambiar reglas de negocio, crear jobs/cron, publicar sin autorización ni escribir en Jira o GitHub.
+
+### Criterios de aceptación
+
+- La salida compacta contiene solo los campos requeridos para clasificar y redactar, limita el volumen de hilos largos y hace visible cualquier truncamiento relevante.
+- La unión de candidatos incluye las incidencias y raíces del sprint antes de invocar `detalle.py`; no se necesita una segunda invocación para completar la unión.
+- La daily mantiene orden, cobertura, enlaces, incertidumbres, aviso de IA y dry-run actual.
+- El registro v4 conserva `STEP_NAMES`, proyecciones permitidas y cálculo de unión/solape; la preparación no reconstruye spans a mano.
+- Las pruebas existentes y las nuevas pruebas offline pasan. Tres ejecuciones completas siguen siendo necesarias antes de evaluar el objetivo de 1–2 minutos.
