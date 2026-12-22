@@ -1,0 +1,40 @@
+aicontext/agents/product-forge-incidencias-teams-extractor.md
+  h_46798eb9f7d88a 27
+aicontext/agents/product-forge-pana.md
+  h_46798eb9f7d88a 93
+aicontext/skills/product-forge-daily-report/SKILL.md
+  h_46798eb9f7d88a 4-6,11,13-16,18,20-26,33,35,37,39-41
+aicontext/skills/product-forge-incidencias/SKILL.md
+  h_46798eb9f7d88a 3-6,9,11,13-14,16,18-22,28-29,33-35,37,39,41,43,45-48,50,53-56
+aicontext/skills/product-forge-incidencias/clasificacion.md
+  h_46798eb9f7d88a 9,16,18,20-23,25
+aicontext/skills/product-forge-incidencias/scripts/barrido.py
+  h_46798eb9f7d88a 106,131,151,164,254-255,260-261
+aicontext/skills/product-forge-incidencias/scripts/extract_channel.py
+  h_46798eb9f7d88a 174-175,331,358-367,447-448,514-533,629,638,658,691,719,728-730,747,753,755,762-764,845-864,866,961-965
+aicontext/skills/product-forge-incidencias/scripts/test_humo.py
+  h_46798eb9f7d88a 162-199,246,249-250,263
+aicontext/skills/product-forge-refinement/SKILL.md
+  h_46798eb9f7d88a 104
+aicontext/skills/product-forge-revision-prs/scripts/hilos_pr.py
+  h_46798eb9f7d88a 64
+aicontext/skills/product-forge-sprint-status/SKILL.md
+  h_46798eb9f7d88a 19,28
+aicontext/skills/product-forge-sprint-status/scripts/filter_sprint_threads.py
+  h_46798eb9f7d88a 64-129,327-331,341-351,366-367
+aicontext/skills/product-forge-sprint-status/tests/test_filter_sprint_threads.py
+  h_46798eb9f7d88a 12,23-86
+docs/scheduled-jobs/jobs/revision-pr-internas-product-forge/prompt.md
+  h_46798eb9f7d88a 13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "fcb9f44d2005bd9a955a6916e1d89be767b6e9a3",
+  "prompts": {},
+  "humans": {
+    "h_46798eb9f7d88a": {
+      "author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}
