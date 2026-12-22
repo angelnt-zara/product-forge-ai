@@ -43,11 +43,11 @@ description: >-
 
 Para el detalle de Teams, guardar la salida JSON de una única llamada con `--max-resp 4 --chars 900 --root-chars 1800`; no truncar raíces sin respuestas. Concatenar `texto_raiz_partes` al interpretar la raíz. Leer esa proyección completa una vez, no abrir los JSON de canal ni dividir la salida en lecturas sucesivas. Si una raíz o respuesta queda recortada y ese texto cambia la decisión, mantener la incertidumbre.
 
-Append de métricas desde el temporal, con el propio escritor cronometrado:
+Append de métricas desde el temporal. Medir el propio escritor fuera de `timing-root` para no importar su span en un reintento:
 
 ```bash
 python3 .opencode/skills/product-forge-incidencias/scripts/daily_timing.py \
-  --out-dir "$TMP/timing/metrics_preparation/append" --cwd "$PWD" -- \
+  --out-dir "$TMP/metrics_append_timing" --cwd "$PWD" -- \
   python3 .opencode/skills/product-forge-incidencias/scripts/daily_metrics.py \
     --output "$PWD/.aicontext/deliverables/product-forge-daily-metrics.jsonl" \
     --timing-root "$TMP/timing" \
