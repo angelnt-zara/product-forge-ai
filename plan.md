@@ -209,3 +209,32 @@ La fase inicial será manual, con destino de pruebas `48:notes`; no se configura
 **Critical path**: Task 1 → Task 2 → Task 4 → Task 5 → Task 6.
 
 **Parallelizable**: Task 3 puede prepararse en paralelo con Task 2.
+
+---
+
+## Follow-up de rendimiento tras la primera daily medida
+
+**Issue**: https://github.com/angelnt-zara/product-forge-ai/issues/5
+
+**Decisión**: aplicar compactación del snapshot, síntesis en una pasada e instrumentación más útil por subfase. Se excluye expresamente cambiar la secuencia/lotes de adquisición de fuentes.
+
+### Alcance
+
+- Proyectar los resultados ya obtenidos de Teams, Jira y GitHub a un snapshot compacto, preservando evidencia, cobertura e incertidumbres; no cambiar filtros, consultas, paginación ni número de lecturas de fuentes.
+- Determinar antes de leer detalles la unión de incidencias candidatas y raíces del sprint; usar una única invocación local de `detalle.py` para esa unión.
+- Entregar el snapshot a una única pasada de clasificación y composición. Mantener la validación `publish.py --dry-run` y la política de publicación manual.
+- Automatizar el ensamblado/validación del registro v4 a partir de spans ya medidos, sin guardar contenido, nombres, claves Jira, URLs ni comandos.
+- Registrar subfases de orquestación como tiempo de pared, dejando claro que no representan cómputo puro ni atribuyen la demora a una operación concreta. Mantener `unavailable` cuando no exista una medición fiable.
+
+### Fuera de alcance
+
+- No reagrupar ni reordenar las llamadas a las fuentes (propuesta 1 descartada por el usuario).
+- No automatizar la clasificación semántica, cambiar reglas de negocio, crear jobs/cron, publicar sin autorización ni escribir en Jira o GitHub.
+
+### Criterios de aceptación
+
+- La salida compacta contiene solo los campos requeridos para clasificar y redactar, limita el volumen de hilos largos y hace visible cualquier truncamiento relevante.
+- La unión de candidatos incluye las incidencias y raíces del sprint antes de invocar `detalle.py`; no se necesita una segunda invocación para completar la unión.
+- La daily mantiene orden, cobertura, enlaces, incertidumbres, aviso de IA y dry-run actual.
+- El registro v4 conserva `STEP_NAMES`, proyecciones permitidas y cálculo de unión/solape; la preparación no reconstruye spans a mano.
+- Las pruebas existentes y las nuevas pruebas offline pasan. Tres ejecuciones completas siguen siendo necesarias antes de evaluar el objetivo de 1–2 minutos.
