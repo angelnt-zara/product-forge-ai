@@ -1,0 +1,26 @@
+aicontext/agents/product-forge-scrum-master.md
+  h_46798eb9f7d88a 28
+aicontext/skills/product-forge-daily-report/SKILL.md
+  h_46798eb9f7d88a 4-6,13-15,19-25,29,32,36-40
+aicontext/skills/product-forge-incidencias/scripts/daily_metrics.py
+  h_46798eb9f7d88a 18,35
+aicontext/skills/product-forge-incidencias/scripts/daily_timing.py
+  h_46798eb9f7d88a 1-133
+aicontext/skills/product-forge-incidencias/scripts/test_daily_metrics.py
+  h_46798eb9f7d88a 40,50
+aicontext/skills/product-forge-incidencias/scripts/test_daily_timing.py
+  h_46798eb9f7d88a 1-54
+aicontext/skills/product-forge-sprint-status/SKILL.md
+  h_46798eb9f7d88a 59-60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c92de96fab08970a5c13aef0d433820b00cc376b",
+  "prompts": {},
+  "humans": {
+    "h_46798eb9f7d88a": {
+      "author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}
