@@ -1,0 +1,90 @@
+---
+name: product-forge-task-definition
+description: >-
+  Define or review PACMAN Jira task content with a consistent, functional focus.
+  Use when converting Teams transcripts/chats or refinement agreements into task
+  titles, context, objectives and acceptance criteria, or auditing task descriptions.
+  Jira mechanics and writes belong to the invoking workflow and technical Jira skills.
+---
+
+# Definición funcional de tareas Product Forge
+
+## Uso y límites
+
+Convertir acuerdos de Teams, peticiones o tareas existentes en definiciones claras del
+problema, valor funcional y comportamiento esperado. Esta skill guía el **contenido**:
+no crea, modifica ni publica por sí misma. Para operar Jira, seguir el flujo invocador y
+`product-forge-jira`, `jira-pacman` y `jira-cli`.
+
+## Método
+
+1. Extraer necesidad, persona/consumidor afectado, comportamiento esperado, alcance,
+   excepciones, decisiones, pendientes y estimación explícita. Distinguir acuerdos finales
+   de propuestas o alternativas exploratorias.
+2. Agrupar por resultado funcional. Si el mismo resultado requiere varios artefactos o
+   servicios, definir por defecto **un único Jira end to end**, con criterios para cada parte.
+   Crear subtareas solo si son unidades independientes o se solicita el desglose. La estimación
+   de alcance end to end pertenece al padre.
+3. Comprobar si ya existe un Jira equivalente y revisar enlaces/contexto. Si el comportamiento
+   acordado sigue fallando aunque el ticket anterior esté cerrado, definir un bug de seguimiento
+   y relacionarlo; no reabrir ni duplicar el anterior automáticamente.
+4. Clasificar, redactar y pasar la lista de calidad antes de entregar o escribir.
+
+## Tipo de tarea
+
+| Tipo | Cuándo usarlo | Enfoque |
+|---|---|---|
+| **Historia** | Nueva capacidad o cambio funcional solicitado por negocio. | 100 % funcional: necesidad, valor y comportamiento observable. |
+| **Incidencia/Bug** | El código incumple el comportamiento acordado o esperado, incluida una implementación incompleta. | Describir comportamiento actual incorrecto, impacto y resultado esperado. Relacionar el trabajo previo si existe. |
+| **Mejora Técnica** | No hay impacto funcional directo: rendimiento, refactor o deuda técnica. | Explicar el problema técnico y la mejora de calidad esperada. |
+| **Spike** | Investigación de entidad propia para reducir una incertidumbre funcional relevante que requiere un esfuerzo sustancial. | Delimitar la pregunta que se investigará, alcance, límites y resultado esperado de la investigación. |
+
+No elegir tipo por repositorio, esfuerzo o número de servicios. Un ajuste solicitado por
+negocio es Historia; una desviación del comportamiento acordado es Bug.
+
+Reservar **Spike** para investigaciones grandes, no para el refinamiento habitual de una
+Historia, Bug o Mejora Técnica. Antes de proponerlo, intentar acotar la tarea principal; si
+queda una incertidumbre que exige investigación separada, el Spike debe declarar qué pregunta
+resuelve y qué entregable permitirá decidir los siguientes pasos. No crear Spikes con alcance
+genérico como «investigar la solución».
+
+## Título y cuerpo
+
+- El título expresa el problema o valor con una acción observable: «Evitar que…», «Permitir…»,
+  «Mantener…» o «Mostrar…». Evitar títulos que solo nombren una operación técnica («Añadir
+  un filtro en X», «Modificar el mapper»).
+- Incluir siempre estas secciones, en este orden, cada una en su panel Jira:
+  1. **Contexto**: situación funcional, quién se ve afectado y por qué hace falta el cambio.
+  2. **Objetivo**: resultado concreto, comprensible sin conocer el código.
+  3. **Criterios de aceptación**: condiciones observables y verificables que demuestran el resultado.
+- Añadir después solo las secciones necesarias —por ejemplo, Alcance, Acuerdos, Dependencias,
+  Consideraciones de implementación o Pendiente— y separar los requisitos funcionales del detalle técnico.
+- Los criterios cubren comportamiento esperado, inclusión/exclusión y casos relevantes. Evitar
+  frases vagas («funciona correctamente») y pasos de implementación como criterios de aceptación.
+
+## Evidencia y Jira
+
+- Priorizar acuerdos explícitos y finales sobre ideas tentativas. Contrastar transcripción, chat,
+  tickets y enlaces disponibles; corregir errores de voz solo cuando el contexto lo confirme.
+- No inventar alcance, acuerdos, responsables ni estimaciones. Anotar dudas no resueltas como
+  pendientes; si impiden definir el comportamiento, dejarlo bloqueado o pedir aclaración según
+  el modo del flujo.
+- Estimar solo con votación/acuerdo explícito. Guardar Story Points en el campo Jira, nunca en la
+  descripción; no inferirlos de la conversación informal.
+- Para Product Forge usar `sq#product` y la épica indicada o respaldada por el contexto. No asignar
+  responsables por quién presentó o habló de la tarea.
+- Esta skill no concede autorización de escritura. Respetar las confirmaciones y límites del flujo
+  invocador; aplicar el Wiki Markup y los campos mediante las skills técnicas de Jira.
+
+## Comprobación final
+
+- ¿El título comunica el problema/valor funcional?
+- ¿El tipo refleja si es funcionalidad nueva, incumplimiento o mejora sin impacto funcional?
+- Si es Spike, ¿la investigación es sustancial, tiene pregunta y alcance claros y no es solo
+  refinamiento de otra tarea?
+- ¿Están Contexto, Objetivo y Criterios de aceptación, en ese orden?
+- ¿Los criterios se pueden verificar desde el resultado observable?
+- ¿Un alcance entre servicios está unido bajo un resultado end to end?
+- ¿Se han preservado la evidencia, los pendientes y la estimación sin inventar datos?
+
+Para calibrar el nivel esperado, consultar [los ejemplos del refinamiento del 23/12/2026](references/refinement-examples.md).
