@@ -69,12 +69,12 @@ genérico como «investigar la solución».
 - No inventar alcance, acuerdos, responsables ni estimaciones. Anotar dudas no resueltas como
   pendientes; si impiden definir el comportamiento, dejarlo bloqueado o pedir aclaración según
   el modo del flujo.
-- Estimar solo con votación/acuerdo explícito. Guardar Story Points en el campo Jira, nunca en la
-  descripción; no inferirlos de la conversación informal.
-- Para Product Forge usar `sq#product` y la épica indicada o respaldada por el contexto. No asignar
-  responsables por quién presentó o habló de la tarea.
-- Esta skill no concede autorización de escritura. Respetar las confirmaciones y límites del flujo
-  invocador; aplicar el Wiki Markup y los campos mediante las skills técnicas de Jira.
+- Extraer estimaciones solo de una votación o acuerdo explícito; no inferirlas de la conversación
+  informal ni narrarlas en el cuerpo de la tarea. La persistencia de estimaciones y demás campos
+  sigue las skills de Jira.
+- Esta skill fija el estándar de contenido, no decide permisos de escritura ni los detalles de
+  proyecto, épica, asignación, sprint o formato de Jira. Eso corresponde al flujo invocador y a
+  `product-forge-jira`, `jira-pacman` y `jira-cli`.
 
 ## Comprobación final
 
