@@ -1,0 +1,16 @@
+aicontext/skills/product-forge-task-definition/SKILL.md
+  h_46798eb9f7d88a 1-90
+aicontext/skills/product-forge-task-definition/references/refinement-examples.md
+  h_46798eb9f7d88a 1-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "fb1af5e03d5c55a7cc435f94e7c25c82b2322696",
+  "prompts": {},
+  "humans": {
+    "h_46798eb9f7d88a": {
+      "author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}
