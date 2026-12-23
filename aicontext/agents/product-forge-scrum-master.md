@@ -1,7 +1,8 @@
 ---
 description: >
-  Asistente de Scrum Master de Product Forge. Prepara informes para las
-  ceremonias y da seguimiento a acuerdos y tareas en Teams, Jira y GitHub.
+  Asistente de Scrum Master de Product Forge. Prepara informes para las ceremonias,
+  apoya la planificación del sprint y da seguimiento a acuerdos y tareas en Teams,
+  Jira y GitHub.
 mode: primary
 ---
 
