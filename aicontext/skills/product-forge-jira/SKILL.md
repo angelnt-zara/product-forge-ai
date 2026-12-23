@@ -92,13 +92,13 @@ No antepongas el nombre del squad al título: ni `[Products]`, ni `[ProductForge
 
 Si luego abres una PR, el título de la PR es `[PACMAN-NNN] <summary exacto del ticket>`: al no llevar prefijo el summary, tampoco lo lleva la PR. Si cambias el summary de un ticket que ya tiene PR, actualiza también el título de la PR para que coincida.
 
-### Formato de la descripción al crear tickets
+### Formato de las descripciones Jira
 
-Al crear un ticket, estructura la descripción (Jira Wiki Markup) con **paneles**, no con encabezados:
+Al crear o actualizar la descripción de un ticket, estructura el cuerpo (Jira Wiki Markup) con **paneles**, no con encabezados:
 
 - Cada sección (Contexto, Hipótesis, Objetivo, Criterios de finalización, etc.) va en su propio `{panel:title=Nombre de la sección}...{panel}`.
 - **Sin color de fondo**: no uses `bgColor`, `titleBGColor` ni otros parámetros de color; solo `title`.
-- No uses encabezados `h1.`–`h6.` para separar secciones.
+- No uses encabezados Markdown (`#`, `##`, etc.) ni Jira Wiki Markup (`h1.`–`h6.`) para separar secciones, aunque el conversor o Jira los acepte.
 - Deja una línea en blanco entre paneles.
 - Dentro de cada panel puedes usar listas (`*`, `#`), `{{código}}` y enlaces con normalidad.
 

@@ -53,7 +53,7 @@ genérico como «investigar la solución».
 - El título expresa el problema o valor con una acción observable: «Evitar que…», «Permitir…»,
   «Mantener…» o «Mostrar…». Evitar títulos que solo nombren una operación técnica («Añadir
   un filtro en X», «Modificar el mapper»).
-- Incluir siempre estas secciones, en este orden, cada una en su panel Jira:
+- Incluir siempre estas secciones, en este orden y cada una en su propio panel Jira `{panel:title=Nombre de la sección}...{panel}`; no presentarlas como encabezados (`h2.`, `##`, etc.). Para la sintaxis y las reglas completas de formato, seguir `product-forge-jira`:
   1. **Contexto**: situación funcional, quién se ve afectado y por qué hace falta el cambio.
   2. **Objetivo**: resultado concreto, comprensible sin conocer el código.
   3. **Criterios de aceptación**: condiciones observables y verificables que demuestran el resultado.
@@ -83,6 +83,7 @@ genérico como «investigar la solución».
 - Si es Spike, ¿la investigación es sustancial, tiene pregunta y alcance claros y no es solo
   refinamiento de otra tarea?
 - ¿Están Contexto, Objetivo y Criterios de aceptación, en ese orden?
+- ¿Está cada sección dentro de su panel Jira, sin usar encabezados para separarla?
 - ¿Los criterios se pueden verificar desde el resultado observable?
 - ¿Un alcance entre servicios está unido bajo un resultado end to end?
 - ¿Se han preservado la evidencia, los pendientes y la estimación sin inventar datos?
