@@ -101,6 +101,7 @@ Al crear o actualizar la descripción de un ticket, estructura el cuerpo (Jira W
 - No uses encabezados Markdown (`#`, `##`, etc.) ni Jira Wiki Markup (`h1.`–`h6.`) para separar secciones, aunque el conversor o Jira los acepte.
 - Deja una línea en blanco entre paneles.
 - Dentro de cada panel puedes usar listas (`*`, `#`), `{{código}}` y enlaces con normalidad.
+- En las rutas de endpoints incluidas en la descripción, representa los parámetros del path con nombres en mayúsculas y guiones bajos, sin llaves: `{{storeId}}` → `STORE_ID`, por ejemplo `/api/storefront/1/stores/STORE_ID/products/REFERENCE`. Jira puede interpretar las llaves como formato o macros y romper la ruta. Esta regla afecta a placeholders dentro de URLs, no al formato `{{código}}` usado para código inline.
 
 ```text
 {panel:title=Contexto}
