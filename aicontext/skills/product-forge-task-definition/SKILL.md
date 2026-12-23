@@ -16,6 +16,8 @@ problema, valor funcional y comportamiento esperado. Esta skill guía el **conte
 no crea, modifica ni publica por sí misma. Para operar Jira, seguir el flujo invocador y
 `product-forge-jira`, `jira-pacman` y `jira-cli`.
 
+Opera sobre un ticket cada vez. La propuesta, agrupación o asignación de épicas corresponde al PO y al flujo de planning.
+
 ## Método
 
 1. Extraer necesidad, persona/consumidor afectado, comportamiento esperado, alcance,
@@ -53,12 +55,13 @@ genérico como «investigar la solución».
 - El título expresa el problema o valor con una acción observable: «Evitar que…», «Permitir…»,
   «Mantener…» o «Mostrar…». Evitar títulos que solo nombren una operación técnica («Añadir
   un filtro en X», «Modificar el mapper»).
+- Si queda una decisión que afecta al alcance, anteponer un panel **Pendiente de alcance** (sección cero) que diga qué decisión falta. Marcar como provisionales el objetivo o los criterios que dependan de ella; no presentar una hipótesis como acuerdo.
 - Incluir siempre estas secciones, en este orden y cada una en su propio panel Jira `{panel:title=Nombre de la sección}...{panel}`; no presentarlas como encabezados (`h2.`, `##`, etc.). Para la sintaxis y las reglas completas de formato, seguir `product-forge-jira`:
   1. **Contexto**: situación funcional, quién se ve afectado y por qué hace falta el cambio.
   2. **Objetivo**: resultado concreto, comprensible sin conocer el código.
   3. **Criterios de aceptación**: condiciones observables y verificables que demuestran el resultado.
-- Añadir después solo las secciones necesarias —por ejemplo, Alcance, Acuerdos, Dependencias,
-  Consideraciones de implementación o Pendiente— y separar los requisitos funcionales del detalle técnico.
+- Al resolverse una decisión, actualizar el cuerpo para reflejarla y retirar el pendiente ya resuelto; no dejar contradicciones entre paneles.
+- Añadir después solo las secciones necesarias —por ejemplo, **Evidencias y casos de prueba**, Alcance, Acuerdos, Dependencias o Consideraciones de implementación— y separar los requisitos funcionales del detalle técnico.
 - Los criterios cubren comportamiento esperado, inclusión/exclusión y casos relevantes. Evitar
   frases vagas («funciona correctamente») y pasos de implementación como criterios de aceptación.
 
@@ -69,6 +72,7 @@ genérico como «investigar la solución».
 - No inventar alcance, acuerdos, responsables ni estimaciones. Anotar dudas no resueltas como
   pendientes; si impiden definir el comportamiento, dejarlo bloqueado o pedir aclaración según
   el modo del flujo.
+- Aportar evidencias o casos concretos de reproducción cuando estén disponibles, en una sección extra. Al normalizar un ticket, conservar sus ejemplos y datos concretos; no retirarlos por estilo o concisión. Solo retirarlos si han dejado de ser válidos y hay instrucción explícita para hacerlo. Si su validez es dudosa, señalarlo sin borrarlos.
 - Extraer estimaciones solo de una votación o acuerdo explícito; no inferirlas de la conversación
   informal ni narrarlas en el cuerpo de la tarea. La persistencia de estimaciones y demás campos
   sigue las skills de Jira.
@@ -84,7 +88,9 @@ genérico como «investigar la solución».
   refinamiento de otra tarea?
 - ¿Están Contexto, Objetivo y Criterios de aceptación, en ese orden?
 - ¿Está cada sección dentro de su panel Jira, sin usar encabezados para separarla?
+- ¿El pendiente de alcance, si existe, aparece al principio y distingue acuerdos de hipótesis?
 - ¿Los criterios se pueden verificar desde el resultado observable?
+- ¿Se conservan los ejemplos concretos y se incluyen evidencias reproducibles disponibles?
 - ¿Un alcance entre servicios está unido bajo un resultado end to end?
 - ¿Se han preservado la evidencia, los pendientes y la estimación sin inventar datos?
 
