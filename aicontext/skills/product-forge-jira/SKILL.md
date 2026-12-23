@@ -67,6 +67,10 @@ return {
 - URL de un ticket: `https://jira.inditex.com/jira/browse/<CLAVE>` (p. ej. `https://jira.inditex.com/jira/browse/ITSMECOM-123`).
 - Si el ticket se enlaza dentro de un mensaje de Teams, sigue las reglas de formato de la skill `/product-forge-teams` (corchetes en títulos, etc.).
 
+## Indicador de impedimento
+
+El indicador amarillo **Impedimento** del menú contextual corresponde a `customfield_11764`, opción `14069`. No es un estado ni una label. Aplicarlo con `jira_update_issue` y verificar la persistencia.
+
 ## Operaciones que modifican estado
 
 Crear, comentar, transicionar o asignar tickets **modifica estado**. En modo interactivo, hazlo solo tras una petición explícita y confirmación del usuario, salvo que el flujo ya tenga autorización recurrente. En modo no interactivo/desatendido, si el paso de escritura está definido por el flujo invocado, ejecútalo sin pedir confirmación ni exigir autorización repetida por ejecución, limitado a los tickets, campos y cambios previstos. No conviertas una tarea de lectura en una escritura ni inventes cambios que el flujo no contempla; si la correlación o la decisión es dudosa, no escribas y registra la limitación sin preguntar. Por defecto, todo uso de Jira es de solo lectura. Usa para ello las skills `/jira-pacman`/`/jira-cli`.
