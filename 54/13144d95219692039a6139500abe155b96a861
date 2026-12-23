@@ -1,0 +1,14 @@
+aicontext/skills/product-forge-jira/SKILL.md
+  h_46798eb9f7d88a 70-73
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5413144d95219692039a6139500abe155b96a861",
+  "prompts": {},
+  "humans": {
+    "h_46798eb9f7d88a": {
+      "author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}
