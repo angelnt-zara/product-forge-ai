@@ -9,7 +9,7 @@ description: "Flujo de refinamiento del squad Products Forge: extrae de la graba
 
 Flujo que ejecuta el agente principal `product-forge-pana`, sin subagentes. Convierte un refinamiento (reunión con grabación y transcripción en Teams) en tres resultados: **Jira actualizados**, **estado de cada tarea correcto** y **resumen en el hilo del refi**. Por defecto funciona de forma no interactiva y aplica automáticamente los cambios rutinarios que estén respaldados con claridad por la reunión.
 
-Skills de apoyo, no dupliques su contenido: `/teams-meeting-summary` (descarga de transcripciones), `/product-forge-teams` (lectura y publicación en Teams), `/product-forge-task-definition` (contenido funcional de las tareas), `/product-forge-jira` (MCP de Jira) y `/jira-cli` (CLI de Jira, descripción en Wiki Markup y sprints).
+Skills de apoyo, no dupliques su contenido: `/teams-meeting-summary` (descarga de transcripciones), `/product-forge-teams` (lectura y publicación en Teams), `/product-forge-task-definition` (contenido funcional y rúbrica común de preparación de las tareas), `/product-forge-jira` (MCP de Jira) y `/jira-cli` (CLI de Jira, descripción en Wiki Markup y sprints).
 
 ## Disparadores típicos
 
@@ -97,6 +97,7 @@ Estado final según el resultado del refinamiento. Para transiciones y verificac
 - **Sprint por defecto (aplícalo en este paso, no lo dejes sin hacer):** las tareas refinadas van al **siguiente sprint FUTURE de Products**, el más próximo de la board (nombre tipo `Products/Wnn/Qn/yy-SPnnn`), también si abarcan varios artefactos. Si ya tienen sprint, déjalo y avisa. Localiza y verifica el sprint con Jira o `/jira-cli`; muévelo usando su ID numérico. Si no se puede determinar con seguridad, no lo muevas y anota el pendiente.
 - **Asignación:** respeta el asignado actual. Solo asigna si el usuario lo pide y da el usuario de Jira exacto: la búsqueda de usuarios del MCP puede fallar y los nombres de pila son ambiguos (comprueba el squad en la sección `ProductForge` de `team.adoc`). Si el usuario dice «déjalo», no asignes.
 - **Estimación:** extrae la votación/acuerdo explícito y actualiza Story Points aunque el issue ya tuviera una estimación distinta, si el refi acordó una nueva. Nunca la infieras. Si es ambigua (p. ej. «3 o 5»), conserva el valor y anota la duda en «Pendiente» y en el resumen final. Para la unidad de estimación, sigue `/product-forge-task-definition`.
+- **Preparación:** para cada tarea, evalúa si está lista para empezar aplicando la rúbrica «Preparación para empezar» de `/product-forge-task-definition`, con la definición y la estimación explícita respaldadas por las fuentes. No infieras la preparación del estado Jira ni uses esta evaluación para cambiarlo; las transiciones siguen la tabla de este paso.
 - Aplica la autorización recurrente descrita en «Modo no interactivo por defecto» a los cambios rutinarios autorizados. No crees tickets ni cambies asignados sin una petición expresa.
 
 ## Paso 6: resumen en el hilo del refinamiento
@@ -113,7 +114,8 @@ Mantén la autorización y destino del flujo: publica automáticamente salvo pet
 **1. [PACMAN-NNN: título funcional](https://jira.inditex.com/jira/browse/PACMAN-NNN)**
 - **Objetivo:** una frase.
 - **Acuerdos:** los acuerdos principales, en pocas frases (no las viñetas anidadas; el conversor las aplana).
-- **Estado:** refinada y estimada (N), pendiente de empezar (Ready to Start) | pendiente de refinar (Refinement).
+- **Estado Jira:** valor actualizado según el paso 5.
+- **Preparación:** etiqueta de la rúbrica «Preparación para empezar» de `/product-forge-task-definition`. Añade una explicación breve si no está lista o no es concluyente.
 - **Responsable:** nombre(s) y reparto si aplica (p. ej. «X (backend) e Y (frontend y API)»).
 
 **2. [PACMAN-MMM: título](https://jira.inditex.com/jira/browse/PACMAN-MMM)**
@@ -122,7 +124,7 @@ Mantén la autorización y destino del flujo: publica automáticamente salvo pet
 🤖 *Mensaje generado con IA*
 ```
 
-- **Estado:** «pendiente de empezar» si ya está refinada y estimada; «pendiente de refinar» si se la ha llevado alguien para refinarla.
+- **Estado Jira** refleja el workflow actualizado según el paso 5. **Preparación** es una evaluación independiente y sigue la rúbrica de `/product-forge-task-definition`; no enumeres aquí sus etiquetas.
 - Evita viñetas anidadas (el conversor las aplana) y tablas.
 
 ## Salida al usuario

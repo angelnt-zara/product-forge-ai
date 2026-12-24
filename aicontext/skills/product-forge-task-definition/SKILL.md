@@ -80,6 +80,27 @@ genérico como «investigar la solución».
   proyecto, épica, asignación, sprint o formato de Jira. Eso corresponde al flujo invocador y a
   `product-forge-jira`, `jira-pacman` y `jira-cli`.
 
+## Preparación para empezar
+
+Cuando el flujo solicite evaluar si una tarea está lista, clasificar su **preparación** con estas
+categorías. Basarse en la definición funcional, las evidencias disponibles y una estimación explícita;
+no inferir acuerdos ni estimaciones.
+
+- **✅ Lista para empezar**: alcance definido al 100 % y estimación explícita.
+- **💬 Requiere refinamiento**: falta concretar el alcance o el comportamiento esperado.
+- **🔢 Requiere estimación**: alcance completo, pero sin estimación explícita.
+- **⚠️ Bloqueada**: una decisión o evidencia pendiente impide cerrar el alcance.
+- **❔ No concluyente**: las fuentes disponibles no permiten evaluar la preparación.
+
+Aplicar **Bloqueada** cuando exista un impedimento concreto que impida cerrar el alcance; usar
+**No concluyente** cuando la evidencia disponible no permita determinar la preparación. Si el
+alcance sigue incompleto sin ese impedimento, usar **Requiere refinamiento**.
+
+La preparación es una evaluación del contenido, no el estado del workflow de Jira ni la decisión de
+incluir o mantener la tarea en un sprint. El estado Jira puede ser distinto y no determina esta
+clasificación. No cambiar campos de Jira por aplicar esta rúbrica; las acciones corresponden al
+flujo invocador.
+
 ## Comprobación final
 
 - ¿El título comunica el problema/valor funcional?
@@ -93,5 +114,7 @@ genérico como «investigar la solución».
 - ¿Se conservan los ejemplos concretos y se incluyen evidencias reproducibles disponibles?
 - ¿Un alcance entre servicios está unido bajo un resultado end to end?
 - ¿Se han preservado la evidencia, los pendientes y la estimación sin inventar datos?
+- Si el flujo solicita evaluar la preparación, ¿se ha aplicado la rúbrica de esta sección sin
+  confundirla con el estado Jira?
 
 Para calibrar el nivel esperado, consultar [los ejemplos del refinamiento del 23/12/2026](references/refinement-examples.md).

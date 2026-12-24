@@ -21,11 +21,8 @@ Revisar tareas con foco en contenido, no en el cumplimiento estricto de la plant
 
 ## Evaluar la preparación
 
-- Comprobar que el título comunica el objetivo funcional. En mejoras técnicas, aceptar un enfoque técnico si expresa claramente la mejora buscada.
-- Evaluar problema, alcance, comportamiento esperado, excepciones, criterios verificables, pendientes y evidencias. Dar prioridad al contenido sobre la forma; conservar y usar ejemplos concretos. No inventar acuerdos ni estimaciones.
-- Considerar **Lista para empezar** solo si el alcance está definido al 100 % y tiene estimación explícita. El estado Jira no determina la preparación: una tarea en `Refinement` puede estar lista y una en `Ready to Start` puede no estarlo.
-- Usar **Requiere estimación** si el alcance está completo pero faltan Story Points; **Requiere refinamiento** si falta definición; **Bloqueada** si una decisión o evidencia pendiente impide cerrar el alcance; **No concluyente** si las fuentes no permiten evaluarlo.
-- Distinguir la preparación de la asignación al sprint: el equipo suele incluir en sprints FUTURE tareas pendientes de refinamiento. Es normal que su alcance aún no esté cerrado al 100 %; identificarlas como **Requiere refinamiento** y señalar qué conviene resolver antes de que empiece el sprint, sin tratar su presencia en el sprint futuro como un error ni retirarlas automáticamente.
+- Usar `product-forge-task-definition` para evaluar el contenido funcional y asignar la preparación con la rúbrica «Preparación para empezar» de esa skill. No dupliques aquí sus criterios ni infieras acuerdos o estimaciones.
+- Distinguir la preparación de la asignación al sprint: el equipo suele incluir en sprints FUTURE tareas cuyo alcance aún no está cerrado. Evaluarlas con la rúbrica común y señalar qué conviene resolver antes de que empiece el sprint, sin tratar su presencia en el sprint futuro como un error ni retirarlas automáticamente.
 - Al arrancar el sprint, lo esperado es que las tareas estén refinadas. Si aún quedan dudas, destacarlas con su impacto y el trabajo de refinamiento pendiente, pero no tratarlas como un blocker estricto ni concluir que el sprint no puede arrancar por ese único motivo.
 - El equipo no suele usar time-boxes para Spikes. Si el formato o proceso exige indicar uno, usar **3 días** como convención por defecto, sin pedir al usuario que lo decida.
 
@@ -43,11 +40,11 @@ Presentar una tabla por sprint, sin columna de estado Jira, con este orden:
 |---|---|---|---:|---|
 
 - Prefijar Jira + título con un icono según tipo: 🆕 `Historia`, 🪛 `Mejora Técnica`, 🐞 `Incidencia`/`Bug` y 🤔 `Spike`.
-- En **Preparación**, usar en negrita el indicador y la etiqueta: **✅ OK para empezar**, **⚠️ Bloqueada**, **💬 Requiere refinamiento**, **🔢 Requiere estimación** o **❔ No concluyente**. Si hay una aclaración, decisión o evidencia pendiente, añadirla en la misma celda tras dos puntos, en 20–30 palabras como máximo. Si no hay nada pendiente, mostrar solo el indicador y la etiqueta; no añadir guion.
+- En **Preparación**, usar en negrita el indicador y la etiqueta exactos definidos en la rúbrica común. Si hay una aclaración, decisión o evidencia pendiente, añadirla en la misma celda tras dos puntos, en 20–30 palabras como máximo. Si no hay nada pendiente, mostrar solo el indicador y la etiqueta; no añadir guion.
 - Limitar **Alcance** a 20–30 palabras por celda. No crear una columna aparte para pendientes/impedimentos.
 - Usar una tabla Markdown normal, una fila por tarea. No insertar HTML ni saltos de línea dentro de las celdas.
 - En **Épica**, mostrar solo `PACMAN-NN: título`; si no hay épica, usar `—`. Marcar como **sugerida** cualquier épica propuesta que aún no se haya aplicado.
-- Cerrar con el número de tareas listas, por estimar, por refinar, bloqueadas o no concluyentes; añadir aparte las `Discarded` detectadas en sprints futuros.
-- Si se pide componer el sprint siguiente, separar las candidatas listas de las candidatas pendientes de refinamiento antes del arranque; esa falta de cierre no impide por sí sola que estén asignadas al sprint FUTURE. No inferir capacidad ni cambiar la selección.
-- En la revisión de un sprint FUTURE, presentar las tareas pendientes de refinamiento como trabajo que el equipo normalmente abordará antes del arranque; en la revisión del sprint que va a comenzar, mostrar las que aún no estén cerradas y sus riesgos, sin convertirlo en una condición estricta para arrancar.
+- Cerrar con el número de tareas por categoría de preparación de la rúbrica común; añadir aparte las `Discarded` detectadas en sprints futuros.
+- Si se pide componer el sprint siguiente, separar las candidatas que cumplen el criterio de inicio de las que requieren trabajo previo; que una tarea necesite ese trabajo no impide por sí solo que esté asignada al sprint FUTURE. No inferir capacidad ni cambiar la selección.
+- En la revisión de un sprint FUTURE, presentar el trabajo de definición que el equipo normalmente abordará antes del arranque; en la revisión del sprint que va a comenzar, mostrar lo que aún no esté cerrado y sus riesgos, sin convertirlo en una condición estricta para arrancar.
 - Si el usuario pide otro formato o un análisis más concreto, seguir esa petición.
