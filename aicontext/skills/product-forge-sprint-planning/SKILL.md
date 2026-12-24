@@ -17,6 +17,7 @@ Revisar tareas con foco en contenido, no en el cumplimiento estricto de la plant
 - Board Products: `81970`. Si se indica sprint o claves de tarea, limitar el análisis a ellos.
 - Por defecto, revisar el sprint activo y el sprint FUTURE con la fecha de inicio más próxima. Si no existe un activo, decirlo; no sustituirlo por otro sprint sin indicarlo.
 - Obtener todos los issues paginando hasta `total`; leer el detalle y la descripción de cada tarea, no solo el título o el estado.
+- Excluir las subtareas de la tabla y de los recuentos del informe; su alcance y estimación se valoran en la tarea padre.
 
 ## Evaluar la preparación
 
