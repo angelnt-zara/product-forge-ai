@@ -36,13 +36,16 @@ Revisar tareas con foco en contenido, no en el cumplimiento estricto de la plant
 
 ## Salida predeterminada
 
-Presentar una tabla por sprint, sin columna de estado Jira:
+Presentar una tabla por sprint, sin columna de estado Jira, con este orden:
 
-| Jira / título | Preparación | Alcance y criterios | Pendiente / impedimento | SP | Épica |
-|---|---|---|---|---:|---|
+| Jira + título | Alcance | Preparación | SP | Épica |
+|---|---|---|---:|---|
 
-- Limitar **Alcance y criterios** y **Pendiente / impedimento** a 20–30 palabras por celda; usar `—` si no aplica.
-- En **Épica**, indicar la actual o una sugerencia marcada como **sugerida** hasta que se aplique. Si procede, incluir un título funcional sugerido junto al título actual.
+- Prefijar Jira + título con un icono según tipo: 🆕 `Historia`, 🪛 `Mejora Técnica`, 🐞 `Incidencia`/`Bug` y 🤔 `Spike`.
+- En **Preparación**, usar en negrita el indicador y la etiqueta: **✅ OK para empezar**, **⚠️ Bloqueada**, **💬 Requiere refinamiento**, **🔢 Requiere estimación** o **❔ No concluyente**. Si hay una aclaración, decisión o evidencia pendiente, añadirla en la misma celda tras dos puntos, en 20–30 palabras como máximo. Si no hay nada pendiente, mostrar solo el indicador y la etiqueta; no añadir guion.
+- Limitar **Alcance** a 20–30 palabras por celda. No crear una columna aparte para pendientes/impedimentos.
+- Usar una tabla Markdown normal, una fila por tarea. No insertar HTML ni saltos de línea dentro de las celdas.
+- En **Épica**, mostrar solo `PACMAN-NN: título`; si no hay épica, usar `—`. Marcar como **sugerida** cualquier épica propuesta que aún no se haya aplicado.
 - Cerrar con el número de tareas listas, por estimar, por refinar, bloqueadas o no concluyentes; añadir aparte las `Discarded` detectadas en sprints futuros.
 - Si se pide componer el sprint siguiente, separar las candidatas listas de las candidatas pendientes de refinamiento antes del arranque; esa falta de cierre no impide por sí sola que estén asignadas al sprint FUTURE. No inferir capacidad ni cambiar la selección.
 - En la revisión de un sprint FUTURE, presentar las tareas pendientes de refinamiento como trabajo que el equipo normalmente abordará antes del arranque; en la revisión del sprint que va a comenzar, mostrar las que aún no estén cerradas y sus riesgos, sin convertirlo en una condición estricta para arrancar.
