@@ -1,0 +1,14 @@
+aicontext/skills/product-forge-sprint-planning/SKILL.md
+  h_46798eb9f7d88a 20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "83b941e0838f50cc0dca8b986e8f422d6eeacb94",
+  "prompts": {},
+  "humans": {
+    "h_46798eb9f7d88a": {
+      "author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}
