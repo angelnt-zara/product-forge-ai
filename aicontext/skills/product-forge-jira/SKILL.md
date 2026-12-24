@@ -62,6 +62,11 @@ return {
 - Campos habituales: clave, título (`summary`), tipo, estado, asignado, fecha de creación. No inventes ninguno.
 - Fechas en UTC: conviértelas a `Europe/Madrid` al mostrarlas.
 
+## Convención de cierre en informes Product Forge
+
+- Al informar de trabajo abierto, pendiente o activo, considerar `Cerrada`, `To deploy` y `Discarded` como cerradas: excluirlas de las listas y recuentos de trabajo vigente.
+- Es una convención de presentación, no cambia el estado real de Jira ni equipara sus transiciones. Si un flujo exige señalar las `Discarded`, mencionarlas aparte como descartadas, sin contarlas como trabajo activo.
+
 ## Enlaces
 
 - URL de un ticket: `https://jira.inditex.com/jira/browse/<CLAVE>` (p. ej. `https://jira.inditex.com/jira/browse/ITSMECOM-123`).
