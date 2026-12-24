@@ -1,0 +1,19 @@
+aicontext/install.sh
+  s_01d91cd41e0ba1::t_8905360f1fcaaa 1-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b1263e41eb3f0ad53e2dd04cbd5583ba40fd9cb1",
+  "prompts": {},
+  "sessions": {
+    "s_01d91cd41e0ba1": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d5ac4610fffee4my2bO9EVufsi",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}
