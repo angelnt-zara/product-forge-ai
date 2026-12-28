@@ -1,0 +1,23 @@
+aicontext/skills/product-forge-revision-prs/SKILL.md
+  s_f10758fa73054c::t_d07ef21230e2bd 20,77,83
+aicontext/skills/product-forge-revision-prs/criterios.md
+  s_f10758fa73054c::t_0fe22659027163 19,24,88,90
+aicontext/skills/product-forge-task-definition/SKILL.md
+  s_f10758fa73054c::t_0ffd82eb2b6a18 23-24,59-62,80-81,96-97,114
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1e8a0b41d2b46d946b0e4c27b5fb5960373e484f",
+  "prompts": {},
+  "sessions": {
+    "s_f10758fa73054c": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d4238b046ffea3pDpv1yTxLGcz",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}
