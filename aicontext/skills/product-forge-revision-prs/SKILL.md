@@ -52,6 +52,12 @@ Presenta cada hilo con el canal, autor, fecha (Europe/Madrid), nº de respuestas
 
 ## Modo B: revisar una PR
 
+### Herramientas de búsqueda
+
+- `rg` (ripgrep) es opcional: no es un requisito de la revisión ni de sus criterios.
+- Si no está disponible, usa las herramientas integradas `functions.grep`, `functions.glob` y `functions.read` para buscar y seguir usos por el repositorio. Si una búsqueda concreta no puede completarse con ellas, limita e indica esa búsqueda; no des por bloqueada toda la revisión.
+- No intentes instalar `rg` mediante asdf como requisito previo ni detengas el flujo solo porque falte este ejecutable. Solo difiere la revisión por los motivos definidos en «Contexto previo» (p. ej. verificaciones relevantes activas o no verificables).
+
 ### 1. Reunir el contexto
 
 ```bash
