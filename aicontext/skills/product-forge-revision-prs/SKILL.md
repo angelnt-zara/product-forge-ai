@@ -17,7 +17,7 @@ El modo predeterminado es **no interactivo**: no uses `question` ni esperes conf
 
 **Título de las sesiones desatendidas:** el job usa como título por defecto `[Auto] PR Review`. En una ejecución automática de revisión, cuando quede identificado **un único hilo raíz de Teams** como origen, renombra la sesión actual a `[Auto] PR Review - <título del hilo>`. Usa el título del post raíz, no el título de la PR; elimina saltos de línea y recorta el resultado si hace falta. Renombra solo la sesión actual con `tools.opencode.session_rename` (sin `sessionID`). Si no se identifica un único hilo, o la herramienta no está disponible, conserva el título base `[Auto] PR Review` y continúa sin bloquear la revisión. No cambies otros títulos ni sesiones.
 
-Skills de apoyo: `/product-forge-teams` (lectura de canales), `/product-forge-github` (`gh`, miembros del squad) y `/product-forge-jira` (MCP de Jira). No dupliques su contenido aquí.
+Skills de apoyo: `/product-forge-teams` (lectura de canales), `/product-forge-github` (`gh`, miembros del squad), `/product-forge-jira` (MCP de Jira) y `/product-forge-task-definition` (contenido funcional del ticket). No dupliques su contenido aquí.
 
 ## Disparadores típicos
 
@@ -74,12 +74,13 @@ Deja `pr.json`, `pr.diff`, `instrucciones/` (`AGENTS.md`, `CLAUDE.md`, `.github/
 
 ### 2. Leer el Jira
 
-Con el MCP de Jira (skill `/product-forge-jira`): `jira_get_issue` **y** `jira_get_issue_comments` de la clave del título o de la rama. Sin clave, o con la clave sin acceso, dilo como limitación y revisa el alcance solo contra la descripción de la PR. No inventes criterios de aceptación.
+Con el MCP de Jira (skill `/product-forge-jira`): `jira_get_issue` **y** `jira_get_issue_comments` de la clave del título o de la rama. Usa `/product-forge-task-definition` para auditar la **necesidad y el contenido funcional** del Jira y su trazabilidad hasta la PR. Contrasta también el hilo de origen cuando esté disponible; distingue acuerdos de propuestas. No impongas a Jira externo las convenciones de formato de Product Forge. Sin clave o acceso, dilo como limitación: revisa contra la descripción de la PR, pero no inventes ni des por verificada la necesidad.
 
 ### 2 bis. Contexto previo (antes de revisar el código)
 
 - **Excluir `Advanced Reviewers Evaluation`:** ignora completamente este check de GitHub. No evalúes ni comuniques su estado (pendiente, fallido o satisfactorio), no lo uses para cambiar el veredicto y no esperes a que termine. Su estado depende de una aprobación externa y no aporta evidencia al análisis.
 - **Esperar a las verificaciones relevantes:** antes de iniciar el análisis sustantivo, consulta las ejecuciones de workflows de la PR. Si alguno de tipo `pr-verify`, `paas-verify` o `custom-pr-verify` sigue activo (por ejemplo, `queued`, `in_progress` o `waiting`), o no puedes verificar que hayan terminado, difiere la revisión completa: no analices el código ni publiques review o informe todavía. No uses `sleep` ni esperes en bucle; registra el estado como `deferred` y termina sin preguntas. Una ejecución posterior puede reintentarlo cuando los workflows hayan terminado. Al volver, evalúa los resultados terminales normalmente.
+- **Excepción manual:** si el usuario pide explícitamente continuar sin esperar a que termine la CI, analiza la PR actual. Indica qué checks siguen activos o no se pudieron verificar; no los presentes como satisfactorios. Esta excepción no se aplica a ejecuciones automáticas o desatendidas ni amplía la autorización para publicar.
 - **CI primero:** una vez terminadas esas ejecuciones, revisa los checks de la PR, excluyendo siempre `Advanced Reviewers Evaluation`. Un check relevante en rojo (lint, validación de PaaS, verificación) es un bloqueante por sí solo y lo más barato de detectar: anótalo antes de analizar en profundidad. Un check omitido por estar en borrador no es un fallo.
 - **Conflictos con otro trabajo en curso:** antes de dar veredicto, explora otras PR abiertas y otros Jira abiertos del mismo repo, componente o clases tocadas, para detectar si contradicen o duplican esta PR (p. ej. un Jira en curso que pide el comportamiento opuesto). Un conflicto funcional sin resolver impide que la PR sea «aprobable», aunque el código esté bien.
 - **Alcance de alineamiento:** decide, según lo que diga el Jira, qué APIs entran en la revisión (p. ej. solo StoreFront o también los Adapters). Si el Jira no lo dice, asume solo la API afectada y anótalo como limitación; si lo piden los criterios del Jira y la PR lo deja fuera, es un hueco de alcance.
