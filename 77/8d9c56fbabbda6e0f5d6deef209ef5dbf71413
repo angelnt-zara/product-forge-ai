@@ -1,0 +1,27 @@
+aicontext/skills/product-forge-incidencias/SKILL.md
+  s_b2b843e81a9153::t_3a6df649bd861d 224
+aicontext/skills/product-forge-revision-prs/SKILL.md
+  s_b2b843e81a9153::t_7f931daa33c4d4 95-96
+aicontext/skills/product-forge-revision-prs/scripts/publicar_review.py
+  s_b2b843e81a9153::t_262a588d056c4e 20
+aicontext/skills/product-forge-teams/SKILL.md
+  s_b2b843e81a9153::t_80cab143ebbccd 16,64,84,122
+aicontext/skills/product-forge-teams/scripts/publish.py
+  s_b2b843e81a9153::t_33790bb7432289 205-211,213-214,216-217
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "778d9c56fbabbda6e0f5d6deef209ef5dbf71413",
+  "prompts": {},
+  "sessions": {
+    "s_b2b843e81a9153": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dcd726942ffeDNxfrwJKSMW1bO",
+        "model": "claude-sonnet-5.5"
+      },
+      "human_author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}

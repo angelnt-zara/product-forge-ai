@@ -1,0 +1,16 @@
+aicontext/skills/product-forge-refinement/SKILL.md
+  h_46798eb9f7d88a 12,20,22,31-33,37-38,44-45,60-61,66-69,74,77-80,82-84,86,90,92-95,97,99,104,106,113
+aicontext/skills/product-forge-task-definition/SKILL.md
+  h_46798eb9f7d88a 72-77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0e5260074675851e2d61c1856d9c59aa4a7b98a1",
+  "prompts": {},
+  "humans": {
+    "h_46798eb9f7d88a": {
+      "author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}

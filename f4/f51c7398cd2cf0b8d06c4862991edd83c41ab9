@@ -1,0 +1,23 @@
+aicontext/agents/product-forge-pana.md
+  s_0d6051099ae20d::t_11c212ec698981 66
+aicontext/skills/product-forge-revision-prs/criterios.md
+  s_0d6051099ae20d::t_60a5ec3589ce88 3,27-39,56-77,83,92
+aicontext/skills/product-forge-revision-prs/scripts/hilos_pr.py
+  s_0d6051099ae20d::t_c13c5e292efaff 15-17,20,45-46,109-110,168-169
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f4f51c7398cd2cf0b8d06c4862991edd83c41ab9",
+  "prompts": {},
+  "sessions": {
+    "s_0d6051099ae20d": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dd2f495feffeahtvSouXiiNjIU",
+        "model": "claude-sonnet-5.5"
+      },
+      "human_author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}

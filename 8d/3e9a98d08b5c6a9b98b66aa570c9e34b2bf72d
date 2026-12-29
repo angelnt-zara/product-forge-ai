@@ -1,0 +1,14 @@
+aicontext/skills/product-forge-daily-report/SKILL.md
+  h_46798eb9f7d88a 46,50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "8d3e9a98d08b5c6a9b98b66aa570c9e34b2bf72d",
+  "prompts": {},
+  "humans": {
+    "h_46798eb9f7d88a": {
+      "author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}

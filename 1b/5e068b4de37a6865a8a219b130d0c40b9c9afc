@@ -1,0 +1,19 @@
+aicontext/agents/product-forge-scrum-master.md
+  s_637f9428e9f744::t_39a768be053a32 18,26,28,30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1b5e068b4de37a6865a8a219b130d0c40b9c9afc",
+  "prompts": {},
+  "sessions": {
+    "s_637f9428e9f744": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d630717a9ffe03c5Rz94yYJEfX",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}

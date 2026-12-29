@@ -1,0 +1,19 @@
+aicontext/skills/product-forge-daily-report/SKILL.md
+  s_e61aac204c9387::t_c0720d8e2439ac 38-42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9d78c4e3f7657e8d231170c71256b0e3d046f9af",
+  "prompts": {},
+  "sessions": {
+    "s_e61aac204c9387": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d607426b4ffeJA2esqy6zcRzr2",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}

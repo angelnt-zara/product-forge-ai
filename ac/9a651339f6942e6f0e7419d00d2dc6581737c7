@@ -1,0 +1,14 @@
+aicontext/agents/product-forge-scrum-master.md
+  h_46798eb9f7d88a 17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "ac9a651339f6942e6f0e7419d00d2dc6581737c7",
+  "prompts": {},
+  "humans": {
+    "h_46798eb9f7d88a": {
+      "author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}

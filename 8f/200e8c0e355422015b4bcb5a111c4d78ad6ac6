@@ -1,0 +1,14 @@
+AGENTS.md
+  h_46798eb9f7d88a 1-23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "8f200e8c0e355422015b4bcb5a111c4d78ad6ac6",
+  "prompts": {},
+  "humans": {
+    "h_46798eb9f7d88a": {
+      "author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}

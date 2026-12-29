@@ -1,0 +1,16 @@
+aicontext/agents/product-forge-pana.md
+  h_46798eb9f7d88a 67-68,90
+aicontext/skills/product-forge-revision-prs/SKILL.md
+  h_46798eb9f7d88a 8,16,43,74,84-85,89,120,127,144,147,151,165,169
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "d511b6204dc2d8ececa9700482328b4ad83c46cd",
+  "prompts": {},
+  "humans": {
+    "h_46798eb9f7d88a": {
+      "author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+aicontext/skills/product-forge-incidencias/triaje-escalado.md
+  s_2a4e00cd7da5ba::t_39b8088d363826 30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "6dd0556eb045c1777c15f13d91b1644fb94fbf9c",
+  "prompts": {},
+  "sessions": {
+    "s_2a4e00cd7da5ba": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_df0a40183ffepo7SMjgPkp5Hn2",
+        "model": "inditex/KAIA/deepseek-v4.1-flash_high"
+      },
+      "human_author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}

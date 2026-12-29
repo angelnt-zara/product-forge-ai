@@ -1,0 +1,20 @@
+aicontext/agents/product-forge-pana.md
+  h_46798eb9f7d88a 91,95
+aicontext/skills/product-forge-incidencias/SKILL.md
+  h_46798eb9f7d88a 8,10,12,29,39,41,43-45,108,139,176,180,182-183,190,192-194,207,261,272-273,278
+aicontext/skills/product-forge-incidencias/clasificacion.md
+  h_46798eb9f7d88a 12,31,54,58,87,90,92,94,99,103,105-109,111,113,115,117,119-121,123,128-129,131,177,206,247
+aicontext/skills/product-forge-incidencias/triaje-escalado.md
+  h_46798eb9f7d88a 7,49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "83ab807ec23a36d3442de5cbdb95bf15530a3447",
+  "prompts": {},
+  "humans": {
+    "h_46798eb9f7d88a": {
+      "author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}

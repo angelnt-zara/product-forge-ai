@@ -1,0 +1,28 @@
+aicontext/agents/product-forge-scrum-master.md
+  h_46798eb9f7d88a 30
+aicontext/skills/product-forge-incidencias/SKILL.md
+  h_46798eb9f7d88a 52,87
+aicontext/skills/product-forge-incidencias/scripts/barrido.py
+  h_46798eb9f7d88a 89-100,164-168,189
+aicontext/skills/product-forge-incidencias/scripts/test_humo.py
+  h_46798eb9f7d88a 23,305-319
+aicontext/skills/product-forge-sprint-status/SKILL.md
+  h_46798eb9f7d88a 10,23
+aicontext/skills/product-forge-sprint-status/scripts/filter_sprint_threads.py
+  h_46798eb9f7d88a 8,45-46,57-59,61,88-145,228-234,275,282-288,294,303-304
+aicontext/skills/product-forge-sprint-status/tests/test_filter_sprint_threads.py
+  h_46798eb9f7d88a 3,6-9,11-18,22-180
+aicontext/skills/product-forge-teams/SKILL.md
+  h_46798eb9f7d88a 49-51,57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "309dfb6d5f4aa0ba5d7697ae2395b26b3b38198b",
+  "prompts": {},
+  "humans": {
+    "h_46798eb9f7d88a": {
+      "author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}

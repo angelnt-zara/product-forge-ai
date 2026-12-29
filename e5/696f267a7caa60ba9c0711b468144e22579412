@@ -1,0 +1,18 @@
+aicontext/agents/product-forge-kos-code.md
+  h_46798eb9f7d88a 3-6,42-44,59-61
+aicontext/agents/product-forge-pana.md
+  h_46798eb9f7d88a 7-8,59,61
+aicontext/skills/product-forge-pacman-kos/SKILL.md
+  h_46798eb9f7d88a 10,16,24,153,155,157-162
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e5696f267a7caa60ba9c0711b468144e22579412",
+  "prompts": {},
+  "humans": {
+    "h_46798eb9f7d88a": {
+      "author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}

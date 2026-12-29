@@ -1,0 +1,21 @@
+aicontext/skills/product-forge-incidencias/SKILL.md
+  s_a2f81ac051f346::t_73893d9d01d184 52-54,89,214
+aicontext/skills/product-forge-sprint-status/SKILL.md
+  s_a2f81ac051f346::t_9ff726962f9a4c 10-11,23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "7759195bd66691071c1c2d30ccfd3ef9eb59e7e4",
+  "prompts": {},
+  "sessions": {
+    "s_a2f81ac051f346": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d6527e4eaffeqiyWPV8WDOnV20",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}

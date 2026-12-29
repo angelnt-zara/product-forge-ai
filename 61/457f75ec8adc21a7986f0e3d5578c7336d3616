@@ -1,0 +1,19 @@
+aicontext/skills/product-forge-jira/SKILL.md
+  s_738c231e2287f2::t_215e06faab09c2 40-50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "61457f75ec8adc21a7986f0e3d5578c7336d3616",
+  "prompts": {},
+  "sessions": {
+    "s_738c231e2287f2": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_da512b659ffepoSKxhPSG1YYmx",
+        "model": "claude-sonnet-5.5"
+      },
+      "human_author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}

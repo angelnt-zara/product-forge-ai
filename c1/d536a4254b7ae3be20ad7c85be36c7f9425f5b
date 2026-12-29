@@ -1,0 +1,18 @@
+aicontext/skills/product-forge-daily/SKILL.md
+  h_46798eb9f7d88a 1-32
+aicontext/skills/product-forge-daily/scripts/filter_sprint_threads.py
+  h_46798eb9f7d88a 1-239
+aicontext/skills/product-forge-daily/tests/test_filter_sprint_threads.py
+  h_46798eb9f7d88a 1-111
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c1d536a4254b7ae3be20ad7c85be36c7f9425f5b",
+  "prompts": {},
+  "humans": {
+    "h_46798eb9f7d88a": {
+      "author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}
