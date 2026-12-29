@@ -16,11 +16,12 @@ En cada revisión y re-revisión analiza **todos los criterios aplicables** de e
 ## A1. Alcance funcional
 
 **Qué aporta**
-- ¿Qué problema resuelve y para quién? Resúmelo en una o dos frases.
+- ¿Qué problema resuelve, para quién y por qué se necesita? Resúmelo en una o dos frases.
 - ¿Coincide con el objetivo del Jira o amplía el alcance?
 
 **Claridad del alcance en el Jira**
 - Objetivo, contexto y criterios de aceptación verificables.
+- **Necesidad y trazabilidad (independiente del formato):** verifica que Jira y las fuentes disponibles expliquen por qué se necesita el cambio, a quién afecta y cómo la PR responde a ello. Acepta cualquier formato y distingue acuerdos de propuestas. Si falta o se contradice la evidencia, indícalo sin inferir; separa el hueco del Jira del defecto de la PR.
 - Casos no definidos que la PR tiene que decidir (varias coincidencias, duplicados, errores del upstream, fallback). Si la PR los resuelve y el Jira no los recoge, es un hueco de definición del Jira, no de la PR.
 - Cambios de la PR que el Jira no pide (p. ej. un ajuste lateral). No son errores: pide que se documenten en el Jira o en la descripción.
 - Servicios, APIs o marcas afectadas que el Jira no menciona.
@@ -84,10 +85,9 @@ Propón tests concretos, con el escenario y la API en que faltan, ordenados por 
 
 ## A4. Revisión automática y comentarios pendientes
 
-- Comprueba que la PR tiene una revisión automática de **GitHub Copilot** efectivamente enviada; una solicitud de revisión, un check de CI o una review de otra automatización no cuentan como revisión completada.
-- Si no existe una review enviada por Copilot, indícalo expresamente en el informe. Si no se puede verificar por permisos o limitaciones de GitHub, marca el punto como ❓, no como cumplido.
+- Comprueba el número de archivos modificados. Con **menos de 10**, indica si se solicitó Copilot, sin exigir review enviada ni marcar su ausencia como warning. Con **10 o más**, exige review enviada e indica si falta. Si no puedes verificar el recuento, indícalo sin warning.
 - Comprueba los hilos de comentarios de revisión de la PR y señala cuáles siguen sin resolver, indicando autor y resumen/enlace del comentario cuando esté disponible. Distingue comentarios obsoletos o ya resueltos de los que siguen abiertos.
-- La ausencia de revisión automática o los comentarios de Copilot sin resolver se reportan como estado pendiente; no los presentes por sí solos como defectos funcionales del código. Si un comentario apunta a un posible defecto, verifica el hallazgo en el código y aplica la severidad correspondiente en A1/A3 o en el criterio específico.
+- En PR de 10 o más archivos, la review pendiente no es defecto funcional. Los comentarios sin resolver se reportan; solo son hallazgos si verificas el defecto en código.
 
 # B. Criterios específicos por repo
 
