@@ -1,0 +1,19 @@
+aicontext/skills/product-forge-revision-prs/criterios.md
+  s_b7903a2b1f5563::t_918542c3c60434 124-132
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5164625806bd3b5d81eccfaf2e5c85b5afc00dd8",
+  "prompts": {},
+  "sessions": {
+    "s_b7903a2b1f5563": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d40f58955ffek7LbeH6Lq8zaGZ",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}
