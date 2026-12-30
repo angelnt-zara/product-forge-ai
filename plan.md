@@ -11,7 +11,7 @@
 
 Actualizar el flujo existente de incidencias en `product-forge-ai` y la orquestación del agente Product Forge Scrum Master para generar un único guion manual de daily: incidencias priorizadas primero y el estado del sprint después. Reutilizar los recolectores y criterios actuales, ampliando la evidencia de Jira/Teams para detectar recurrencias del mes natural, y adaptar el formato del sprint para integrarlo sin duplicar su procedimiento.
 
-La fase inicial será manual, con destino de pruebas `48:notes`; no se configurará cron ni publicación desatendida. No se editarán las copias materializadas bajo `app-pacman/runtimes/products/.aicontext/packages/` ni los enlaces de `app-pacman/runtimes/products/.opencode/`.
+La fase inicial será manual; no se configurará cron ni publicación desatendida. No se editarán las copias materializadas bajo `app-pacman/runtimes/products/.aicontext/packages/` ni los enlaces de `app-pacman/runtimes/products/.opencode/`.
 
 ## Technical Commitments
 
@@ -21,7 +21,7 @@ La fase inicial será manual, con destino de pruebas `48:notes`; no se configura
 | Orquestación | El agente `product-forge-scrum-master` enruta la petición a `product-forge-daily-report`; la skill orquesta los flujos de incidencias y sprint sin duplicar extracciones ni delegar la clasificación. | `product-forge-ai`: `agents/product-forge-scrum-master.md`, `skills/product-forge-daily-report/SKILL.md` | Tasks 1, 3, 4 |
 | Alcance temporal de recurrencia | Usar el mes natural actual en `Europe/Madrid` para buscar antecedentes, incluidos casos resueltos. Los antecedentes solo aportan evidencia de recurrencia; no se presentan como pendientes si están cerrados. Mantener el criterio existente para decidir qué elementos abiertos entran en el informe. | Decisión del usuario y ventana actual de `product-forge-incidencias` | Tasks 1–2 |
 | Reglas de severidad | Mantener separada la criticidad nueva (cinco niveles) del estado de atención y de la prioridad Jira. Más de 100 productos es masivo; alcance dudoso se etiqueta como potencialmente masivo y se lleva a revisión prioritaria. Dos o más incidencias distintas por la misma causa en el mismo mes cuentan como recurrencia, aunque alguna esté resuelta. | Decisiones del usuario en esta conversación | Task 2 |
-| Publicación piloto | Destino de pruebas `48:notes`. Mantener ejecución manual; validar el HTML con `publish.py --dry-run` y publicar solo cuando la petición manual autorice expresamente el envío. No reutilizar la autorización del chat de incidencias ni configurar autorización desatendida. | Decisión del usuario; reglas de publicación de `product-forge-sprint-status` | Task 4 |
+| Publicación piloto | Mantener ejecución manual; validar el HTML con `publish.py --dry-run` y publicar solo con petición y confirmación explícitas. No reutilizar la autorización del chat de incidencias ni configurar autorización desatendida. | Decisión del usuario y skills fuente de Teams | Task 4 |
 | Consultas GitHub del sprint | Buscar cada Jira padre una sola vez; deduplicar las PR por `owner/repo/number`; reutilizar resultados y pedir solo el estado, checks o comentarios que falten para el siguiente paso. Devolver proyecciones compactas de esos campos, no payloads MCP completos. No cargar reviews/diffs para seguimiento. | Decisión del usuario tras revisar métricas del piloto (22/12/2026) | Task 3 |
 | Medición desde el inicio de cada fase | Guardar spans con timestamps por lote MCP/script; medir lotes paralelos como un único intervalo, acumular lotes secuenciales y calcular la unión de intervalos para no contar paralelismo dos veces. Mostrar por separado pared total, tiempo instrumentado y huecos no atribuidos, sin adjudicarlos a una causa. Marcar `unavailable` si no hay medición fiable. | Decisión del usuario tras revisar métricas del piloto (22/12/2026) | Task 5 |
 | Presupuesto de ejecución | Objetivo: preparar y validar la daily en 1–2 minutos. Compactar las respuestas MCP dentro de `execute` y no devolver payloads completos que no se usan. Medir tres ejecuciones antes de considerar cumplido el objetivo. | Decisión del usuario (22/12/2026) | Tasks 4–6 |
@@ -102,7 +102,7 @@ La fase inicial será manual, con destino de pruebas `48:notes`; no se configura
 - **How**:
   - Enrutamiento inequívoco para peticiones explícitas de daily; consultas aisladas de sprint o incidencias conservan sus flujos propios durante el piloto.
   - La skill dedicada referencia las skills fuente y especifica orden, spans por etapa, compactación de resultados, foco de cinco niveles, salida HTML y autorización manual. No vuelve a definir extracción ni clasificación.
-  - Mantener el chat de Incidencias como fuente de cierres; `48:notes` es destino de borrador, no sustituye esa fuente.
+  - Mantener el chat de Incidencias como fuente de cierres; no reutilizarlo como autorización de publicación.
   - Declarar límites de cobertura y clasificación; ante fallo de una fuente crítica, dejar borrador sin publicar.
 - **Binding constraints**:
   - No crear cron ni autorización persistente desatendida en esta fase.
@@ -111,7 +111,7 @@ La fase inicial será manual, con destino de pruebas `48:notes`; no se configura
 - **Depends on**: Tasks 1–3.
 - **Exit Criteria**:
   - [ ] Una petición manual de daily carga una skill de orquestación dedicada y produce un único guion con incidencias y sprint, redactado en castellano y fechas `Europe/Madrid`.
-  - [ ] No se envía nada con una mera petición de generar/preview; el envío requiere autorización manual y su destino es `48:notes`.
+  - [ ] No se envía nada con una mera petición de generar/preview; el envío requiere autorización manual explícita.
   - [ ] No hay instrucciones ni artefactos de scheduler/cron añadidos.
 
 ---
@@ -155,7 +155,7 @@ La fase inicial será manual, con destino de pruebas `48:notes`; no se configura
 - **How**:
   - Mantener las comprobaciones actuales de extracción de incidencias y filtrado de hilos de sprint.
   - Probar al menos: nivel muy grave por venta; Stage; PREINT; editorial; 100 frente a 101 productos; alcance potencialmente masivo; repetición dentro del mismo mes con caso previo resuelto; no recurrencia cuando solo hay duplicado/actualizaciones; fallback cuando no hay casos muy graves/graves.
-  - Ejecutar una daily manual de prueba, revisar el borrador y la validación `--dry-run`; solo enviar a `48:notes` si se autoriza expresamente en esa ejecución.
+  - Ejecutar una daily manual de prueba, revisar el borrador y la validación `--dry-run`; solo enviar si se autoriza expresamente en esa ejecución.
   - Tras acumular evidencia de ejecuciones manuales, comparar etapas por duración, llamadas/páginas, errores, volumen y correcciones. Proponer scripting cuando el paso sea repetitivo/determinista; valorar subagentes cuando haya tareas independientes con entradas/salidas claras; mantener en el Scrum Master las decisiones transversales o ambiguas.
   - Mantener el informe completo anterior disponible durante el piloto; una vez que el usuario valide el resultado manual, hacer que el informe conjunto sea el sustituto por defecto. No automatizar esa transición mediante cron.
 - **Depends on**: Tasks 4–5.
@@ -177,7 +177,7 @@ La fase inicial será manual, con destino de pruebas `48:notes`; no se configura
 | Matriz de severidad y recurrencia mensual | Manual con casos de prueba documentados; automatizar solo si la clasificación se convierte en código determinista | Casos sintéticos: contexto, recuento, causa, estado y fechas | Cada caso obtiene nivel esperado; antecedentes resueltos elevan recurrencia pero no aparecen como pendientes. |
 | Registro por etapas | Unitario sobre `daily_metrics.py` y revisión de una ejecución manual | JSONL en `deliverables/`, sin datos de contenido | Cada ejecución queda parseable; los campos sin evidencia se marcan no medidos; el helper rechaza claves, textos, nombres y URLs y no trunca registros previos. |
 | Integración de los dos bloques en el agente Scrum Master | Exploratorio manual | MCP Jira/GitHub/Teams autenticados y sprint activo; informe inspeccionado antes de publicar | Un informe único y coherente; llamadas separadas de incidencias y sprint reflejadas en métricas; limitaciones visibles. |
-| Salida Teams al chat de pruebas | Dry-run y envío manual autorizado | `48:notes`; HTML del mensaje y `publish.py` | `--dry-run` valida el mensaje; solo un envío autorizado llega al chat de pruebas. |
+| Salida Teams | Dry-run y envío manual autorizado | Destino resuelto por la skill de daily; HTML del mensaje y `publish.py` | `--dry-run` valida el mensaje; solo un envío autorizado llega al destino elegido. |
 
 ---
 
@@ -192,7 +192,7 @@ La fase inicial será manual, con destino de pruebas `48:notes`; no se configura
 - [ ] Validar frontmatter y metadatos de cada skill modificada con `quick_validate.py` de la skill instalada `skill-creator` → todas pasan.
 - [ ] Revisión de referencias relativas, orden y ejemplos de salida → no hay rutas que dependan de editar el runtime generado.
 - [ ] Revisar el JSONL del piloto → una fila por ejecución, campos de métricas válidos, sin contenido de incidencias ni identificadores.
-- [ ] Escenario manual de Teams con `--dry-run`; el envío real solo se hace tras autorización explícita a `48:notes`.
+- [ ] Escenario manual de Teams con `--dry-run`; el envío real solo se hace tras autorización explícita.
 
 ---
 
@@ -202,7 +202,7 @@ La fase inicial será manual, con destino de pruebas `48:notes`; no se configura
 |-------|-------|-------|
 | 1 | Task 1 | Ampliar la evidencia de incidencias sin duplicar la extracción. |
 | 2 | Tasks 2–3 | Definir prioridad y hacer componible la salida de sprint; estas tareas pueden avanzar en paralelo. |
-| 3 | Task 4 | Integrar ambos resultados y publicación manual al chat de pruebas. |
+| 3 | Task 4 | Integrar ambos resultados y publicación manual conforme a la autorización de la skill. |
 | 4 | Task 5 | Registrar métricas desde el primer piloto manual; sin llamadas de red adicionales. |
 | 5 | Task 6 | Validación y evaluación del piloto; el informe anterior se retira solo tras aceptación del usuario. |
 

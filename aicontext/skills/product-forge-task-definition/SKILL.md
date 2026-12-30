@@ -20,7 +20,8 @@ Opera sobre un ticket cada vez. La propuesta, agrupación o asignación de épic
 
 ## Método
 
-1. Extraer necesidad, persona/consumidor afectado, comportamiento esperado, alcance,
+1. Extraer la necesidad y por qué se requiere el desarrollo, quién o qué está afectado,
+   el comportamiento esperado y el alcance,
    excepciones, decisiones, pendientes y estimación explícita. Distinguir acuerdos finales
    de propuestas o alternativas exploratorias.
 2. Agrupar por resultado funcional. Si el mismo resultado requiere varios artefactos o
@@ -55,6 +56,10 @@ genérico como «investigar la solución».
 - El título expresa el problema o valor con una acción observable: «Evitar que…», «Permitir…»,
   «Mantener…» o «Mostrar…». Evitar títulos que solo nombren una operación técnica («Añadir
   un filtro en X», «Modificar el mapper»).
+- **Alcance válido:** el Contexto justifica por qué hace falta el desarrollo, quién o qué está
+  afectado y cuál es la necesidad, impacto, riesgo u obligación. La solución propuesta por sí sola
+  no justifica el alcance. Para una Mejora Técnica, explicar el problema de calidad u operación y
+  por qué importa; para un Spike, la incertidumbre y qué decisión permitirá tomar.
 - Si queda una decisión que afecta al alcance, anteponer un panel **Pendiente de alcance** (sección cero) que diga qué decisión falta. Marcar como provisionales el objetivo o los criterios que dependan de ella; no presentar una hipótesis como acuerdo.
 - Incluir siempre estas secciones, en este orden y cada una en su propio panel Jira `{panel:title=Nombre de la sección}...{panel}`; no presentarlas como encabezados (`h2.`, `##`, etc.). Para la sintaxis y las reglas completas de formato, seguir `product-forge-jira`:
   1. **Contexto**: situación funcional, quién se ve afectado y por qué hace falta el cambio.
@@ -72,6 +77,8 @@ genérico como «investigar la solución».
 - No inventar alcance, acuerdos, responsables ni estimaciones. Anotar dudas no resueltas como
   pendientes; si impiden definir el comportamiento, dejarlo bloqueado o pedir aclaración según
   el modo del flujo.
+- No inferir el porqué de la existencia de una petición o PR. Si falta la justificación, dejarla
+  pendiente; si las fuentes no permiten determinarla, clasificar la preparación como no concluyente.
 - Aportar evidencias o casos concretos de reproducción cuando estén disponibles, en una sección extra. Al normalizar un ticket, conservar sus ejemplos y datos concretos; no retirarlos por estilo o concisión. Solo retirarlos si han dejado de ser válidos y hay instrucción explícita para hacerlo. Si su validez es dudosa, señalarlo sin borrarlos.
 - Extraer estimaciones solo de una votación o acuerdo explícito; no inferirlas de la conversación
   informal ni narrarlas en el cuerpo de la tarea. La persistencia de estimaciones y demás campos
@@ -86,8 +93,8 @@ Cuando el flujo solicite evaluar si una tarea está lista, clasificar su **prepa
 categorías. Basarse en la definición funcional, las evidencias disponibles y una estimación explícita;
 no inferir acuerdos ni estimaciones.
 
-- **✅ Lista para empezar**: alcance definido al 100 % y estimación explícita.
-- **💬 Requiere refinamiento**: falta concretar el alcance o el comportamiento esperado.
+- **✅ Lista para empezar**: necesidad y porqué justificados, alcance definido al 100 % y estimación explícita.
+- **💬 Requiere refinamiento**: falta justificar la necesidad o concretar el alcance o el comportamiento esperado.
 - **🔢 Requiere estimación**: alcance completo, pero sin estimación explícita.
 - **⚠️ Bloqueada**: una decisión o evidencia pendiente impide cerrar el alcance.
 - **❔ No concluyente**: las fuentes disponibles no permiten evaluar la preparación.
@@ -104,6 +111,7 @@ flujo invocador.
 ## Comprobación final
 
 - ¿El título comunica el problema/valor funcional?
+- ¿El Contexto explica por qué se requiere el desarrollo, a quién afecta y cuál es su impacto o necesidad?
 - ¿El tipo refleja si es funcionalidad nueva, incumplimiento o mejora sin impacto funcional?
 - Si es Spike, ¿la investigación es sustancial, tiene pregunta y alcance claros y no es solo
   refinamiento de otra tarea?
