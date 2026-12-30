@@ -57,8 +57,8 @@ Sprint Status <NOMBRE DEL SPRINT>, <DÍA>
 - `Estado`: `🕘` si el autor espera una acción del equipo (p. ej., revisión de PR); `⚠️` si el asignado tiene que actuar; `🏃‍♂️‍➡️` en progreso; `🫥` sin empezar; `✅` verificado sin pendiente; `⛔` solo bloqueo externo confirmado. Añadir persona asignada (o `Sin asignar`) y un pendiente concreto.
 - Agrupar las tareas sin empezar en el último ítem numerado, con un subbullet por tarea (prioridad, clave Jira y título; sin Estado ni Enlaces). En las demás, incluir `Enlaces` solo si hay hilos o PRs confirmados, separados por comas; rotular PRs `repo#n`. Si Teams no está cubierto, no afirmar que no exista hilo.
 - Cargar `product-forge-jira`, `product-forge-github` y `product-forge-teams` según corresponda. En modo independiente, conservar el formato y la autorización vigentes para Teams: listas HTML anidadas en fichero y `publish.py --html --dry-run`.
-- Cuando esta skill sea invocada por la daily combinada, entregar solo el bloque de sprint: no crear otro fichero ni publicar por separado. La skill daily compone un mensaje Markdown plano, hace un único dry-run y gestiona el eventual envío a `48:notes`; no seguir aquí las instrucciones HTML del modo independiente.
+- Cuando esta skill sea invocada por la daily combinada, entregar solo el bloque de sprint: no crear otro fichero ni publicar por separado. La skill daily compone el mensaje Markdown y gestiona cualquier publicación; no seguir aquí las instrucciones HTML del modo independiente.
 
-En la daily combinada, `48:notes` es solo el destino piloto. La generación del borrador y el `--dry-run` no autorizan un envío; exigir petición explícita de publicación para esa ejecución.
+En la daily combinada, la generación del borrador y el `--dry-run` no autorizan un envío; seguir la petición y las confirmaciones definidas por la skill daily.
 
 Todas las horas se presentan en `Europe/Madrid`. No modificar Jira ni GitHub como parte de este informe; publicar en Teams solo con la autorización y confirmación que correspondan.

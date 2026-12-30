@@ -121,14 +121,15 @@ El alineamiento se comprueba en dos ejes, y ambos deben quedar explícitos en el
 - Cuidado con los flujos que parecen distintos y no lo son (p. ej. la marca de «componente de bundle» puede estar aplicada en una API y no en otra, o resolverse en rutas distintas).
 
 **Configuración**
-- Si la PR añade, cambia o elimina una propiedad: ¿está declarada en la clave tipada del servicio (`ProductsfKey` u homólogo) y se lee con `ConfigRepository`?
-- ¿Se usa en las tres APIs con el mismo significado? Busca claves duplicadas o distintas que controlen la misma regla; compara valores por defecto, ámbitos y overrides.
-- **Dónde vive la configuración:** el valor por defecto debe estar en el ConfigMap general (`paas/config_paas/configmap.yml`), con overrides por cadena, entorno o slot **solo donde difiera**, sin repetir el valor mayoritario. ConfigNow se usa para sobrescribir en caliente, no para sustituir al ConfigMap. Comprueba que la clave aparece en `paas/`. Si solo se resuelve por ConfigNow, señálalo.
-- Una diferencia entre APIs puede ser intencional: pide que esté justificada, no que se copie la misma clave.
-- **Configuración efectiva:** el valor que rige no es solo el de `paas/` del repo; ConfigNow puede sobrescribirlo. Antes de señalar un problema de configuración, consulta el valor publicado (si tienes acceso) en los destinos afectados, y averigua si está repetido por plataforma, slot o dataset.
-- **Sugerencia (🟢, no bloquea):** si una configuración existente es relativamente estática o cambia poco y vive en ConfigNow, sugiere trasladarla al ConfigMap del repo y dejar ConfigNow para lo volátil. Si el ConfigMap declara un valor que ConfigNow sobrescribe, señálalo: el valor del repo no es el efectivo y engaña al revisor.
-- Si la PR no añade configuración pero **reutiliza** una clave, verifica igualmente su ámbito (tienda, cadena) y dónde está definida.
-- Si no puedes ver los valores efectivos de ConfigNow, dilo y plantéalo como pregunta, no como hallazgo.
+- Para cada propiedad nueva, modificada o reutilizada, comprueba que está tipada en `ProductsfKey` y se lee mediante `ConfigRepository`; compara defaults, ámbitos y overrides de las APIs afectadas. Justifica diferencias intencionales.
+- **Fuente y readiness:** preferir `paas/config_paas/configmap.yml` para el valor común y `configmap_*.yml` para overrides. ConfigNow también vale si la publicación está activa y su valor efectivo cubre el destino; comprueba que no contradice/sobrescribe lo esperado del repo.
+- Verifica la configuración efectiva en PRE/PREINT (validación) y PRO (rollout), para las coordenadas aplicables: supraentorno, entorno, tenant, tienda, plataforma y slot. Comprueba que expresiones y overrides cubren el alcance previsto, respetando rollouts graduales; incluye el ConfigMap que se desplegaría en la misma entrega.
+- Si falta la configuración necesaria, no des por validado el flujo ni por mergeable el rollout PRO. Si no puedes comprobarla, marca ❓ no verificado —no ausente— y mantén el gate hasta obtener evidencia o documentar en Jira el despliegue posterior y su responsable.
+- **Sugerencia (🟢, no bloquea):** si una configuración estática solo vive en ConfigNow, proponer trasladarla al ConfigMap; si ConfigNow sobrescribe al repo, indicar cuál es el valor efectivo.
+
+**Claves L10N nuevas o consumidas (solo StoreFront)**
+- Si la PR introduce o consume claves, rastrea su mapper, `L10nKey` y `L10nBundleCode`; verifica manualmente bundle, claves y locales publicados en PRE/PREINT y PRO. Adjunta evidencia (entorno, bundle, clave, locale y texto efectivo); código, fixtures u otros entornos no bastan. No automatizar MICPCOM sin una fuente validada.
+- Si no se puede verificar, marcar ❓ no verificado —no ausente— y mantener el gate hasta recibir evidencia o documentar en Jira el rollout posterior y su responsable. El copy de negocio/regulatorio debe estar aprobado por su propietario.
 
 ### B1.2 Regresión específica de StoreFront
 
