@@ -1,0 +1,16 @@
+aicontext/skills/product-forge-revision-prs/SKILL.md
+  h_46798eb9f7d88a 20,77,83
+aicontext/skills/product-forge-revision-prs/criterios.md
+  h_46798eb9f7d88a 19,24,88,90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e225003f53626db54ca76c8296740690c58e1197",
+  "prompts": {},
+  "humans": {
+    "h_46798eb9f7d88a": {
+      "author": "Angel Negrete <angelnt@ext.zara.com>"
+    }
+  }
+}
