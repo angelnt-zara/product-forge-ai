@@ -1,9 +1,10 @@
 ---
 name: product-forge-daily-report
 description: >-
-  Orquesta el informe manual combinado de incidencias y sprint de Product Forge
+  Orquesta el informe combinado de incidencias y sprint de Product Forge
   con una lectura compartida de Teams, métricas y un mensaje Markdown para Teams.
-  Usar solo ante una petición explícita de daily, guion o informe para la daily.
+  Usar ante una petición explícita de daily, guion o informe para la daily, o cuando
+  el job programado de la daily invoque la skill.
 ---
 
 # Daily Product Forge
@@ -11,17 +12,18 @@ description: >-
 ## Límites
 
 - Cargar `/product-forge-incidencias`, `/product-forge-sprint-status` y las skills de Jira, GitHub y Teams usadas.
-- Una sola orquestación y un único barrido de los 16 canales. Sin subagentes, escrituras Jira/GitHub, jobs ni ejecución desatendida.
+- Una sola orquestación y un único barrido de los 16 canales. Sin subagentes, escrituras Jira/GitHub ni creación/modificación de jobs. Puede ejecutarse manualmente o desde un job programado configurado con `autoApprove: true`.
+- En ejecución programada, no usar `question`: la autorización recurrente explícita del prompt del job autoriza publicar en el destino predeterminado de esta skill. Si falla una fuente crítica, publicar igualmente el informe parcial con una advertencia visible sobre la fuente y la cobertura faltante; no inventar resultados. Mantener el dry-run y no publicar si falla la validación o la resolución del destino.
 - Destino predeterminado: hilo de la daily, ID `1789993863727`. Resolver team y channel según `/product-forge-teams`. Usar `48:notes` solo si el usuario lo pide expresamente; si especifica otro destino, respetarlo sin fallback silencioso.
 
 ## Flujo
 
 1. Crear un temporal bajo `$PWD/.aicontext/deliverables/`; generar `$TMP/metrics.json` con `daily_metrics.py --compact-template --template-output` y guardar `started_at`. Medir esa operación bajo `timing/metrics_preparation/template` con `daily_timing.py`.
-2. En paralelo: sprint activo del board `81970`, búsqueda ITSMECOM según `/product-forge-incidencias` y un `barrido.py` compartido desde la fecha local más antigua entre hoy−30 días y el primer día del mes, convertida a UTC. Para obtención, paginación y compactación de Jira, seguir `/product-forge-jira` y las skills fuente; no devolver payloads Jira completos al contexto.
+2. En paralelo: sprint activo del board `81970`, búsqueda ITSMECOM según `/product-forge-incidencias` y un `barrido.py` compartido desde la fecha local más antigua entre hoy−30 días y el primer día del mes, convertida a UTC. Para obtención, paginación y compactación de Jira, seguir `/product-forge-jira` y las skills fuente; no devolver payloads Jira completos al contexto. Si una fuente falla, continuar con las demás, no inventar sus resultados y registrar qué fuente/alcance faltan.
 3. Obtener issues padre según `/product-forge-sprint-status` y buscar PRs una vez por clave. Filtrar raíces de sprint offline desde el snapshot. Completar la selección de incidencias y raíces de sprint antes de invocar `detalle.py`; unir y deduplicar sus IDs y llamarlo una sola vez. Ejecutar esa llamada bajo `daily_timing.py` en `timing/incidents_teams/detalle/` con `--json --max-resp 4 --chars 900 --root-chars 1800`; raíces sin respuestas se conservan íntegras. La proyección fragmenta raíces largas, limita URLs de producto y marca cada recorte.
 4. Verificar claves ITSMECOM citadas por estado y `Equipo Asignado`, reutilizando los resultados de la búsqueda principal y consultando solo las claves ausentes. Leer comentarios solo de tickets abiertos pertinentes y usar `/product-forge-jira` para recuperar los tres más recientes. No leer comentarios de tickets cerrados o fuera de la cola si solo se necesita verificar estado/equipo. Descripción solo si falta información esencial. Deduplicar PRs; leer checks una vez por PR abierta única del sprint.
 5. Clasificar y decidir cierres con las proyecciones recopiladas. Hacer una sola pasada de clasificación y composición; no releer por partes una salida ya consultada ni repetir la extracción de detalle. Si un recorte o dato ausente afecta a la decisión, conservar la incertidumbre o hacer una consulta dirigida antes de cerrar las fuentes. No consultar el chat de Incidencias ni informes anteriores; no modificar la memoria de omitidos.
-6. Redactar en esa misma pasada un único mensaje Markdown plano —sin tablas ni listas anidadas— con `Daily Product Forge · <fecha>`, `Incidencias` y `Sprint Status <nombre>, <día>`, en ese orden. Última línea: `🤖 *Mensaje generado con IA*`. No guardar fichero HTML; `publish.py` genera el render HTML transitorio para Teams.
+6. Redactar en esa misma pasada un único mensaje Markdown plano —sin tablas ni listas anidadas— con `Daily Product Forge · <fecha>`, `Incidencias` y `Sprint Status <nombre>, <día>`, en ese orden. Si falló alguna fuente, incluir inmediatamente después de `Incidencias` una advertencia visible que indique las fuentes afectadas y qué cobertura/dato falta; publicar solo hechos verificables y conservar las secciones aunque queden parciales. Última línea: `🤖 *Mensaje generado con IA*`. No guardar fichero HTML; `publish.py` genera el render HTML transitorio para Teams.
 7. Resolver el destino sin cambiar la fuente ni repetir las consultas del informe: usar el destino explícitamente pedido, si lo hay; de lo contrario, el hilo con ID `1789993863727`. Para un destino alternativo de chat, cargar `/teams-chats`, proyectar el resultado al nombre/tipo/ID del candidato y medir el CLI con `daily_timing.py` bajo `timing/teams_dry_run/destination/`. Si no se identifica de forma inequívoca, detener la publicación y pedir aclaración.
 8. Guardar `daily-product-forge-<fecha>.md` y validar una vez en el destino resuelto. Para el destino predeterminado, obtener team y channel de `/product-forge-teams`:
 
@@ -32,7 +34,7 @@ description: >-
      --thread 1789993863727 --message-file <fichero.md> --dry-run
    ```
 
-   Para un destino alternativo de chat, usar `publish.py chat --chat <CHAT_ID> --message-file <fichero.md> --dry-run`; para un hilo alternativo de canal, usar `publish.py reply` con su team, channel y raíz explícitos. El dry-run no publica ni valida en Teams. Para publicar, exigir petición explícita en esta ejecución, mostrar el texto exacto y el destino resuelto y pedir confirmación con `question` inmediatamente antes del envío. Tras confirmar, enviar el mismo fichero al mismo destino con la acción `reply` o `chat` validada; cualquier cambio de texto o destino requiere una confirmación nueva. No publicar si falla una fuente crítica, el dry-run o la resolución del destino.
+   Para un destino alternativo de chat, usar `publish.py chat --chat <CHAT_ID> --message-file <fichero.md> --dry-run`; para un hilo alternativo de canal, usar `publish.py reply` con su team, channel y raíz explícitos. El dry-run no publica ni valida en Teams. En una ejecución interactiva, exigir petición explícita, mostrar el texto exacto y destino y confirmar con `question` inmediatamente antes de enviar; tras confirmar, usar el mismo fichero y destino. En un job programado con `autoApprove: true` y autorización recurrente explícita en su prompt, no usar `question` ni esperar intervención: ejecutar el dry-run y, si es válido, enviar ese mismo fichero al destino autorizado sin alterar texto ni destino. En la daily combinada, un fallo de fuente no bloquea la publicación: adjuntar la advertencia al mensaje y publicar el informe parcial si el destino se resuelve y el dry-run pasa. En ambos modos, no publicar si falla el dry-run o la resolución del destino; conservar las dudas de clasificación en el informe. Esta excepción no cambia el modo independiente de `/product-forge-incidencias`.
 
 ## Métricas
 

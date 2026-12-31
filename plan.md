@@ -103,7 +103,7 @@ La fase inicial será manual; no se configurará cron ni publicación desatendid
   - Enrutamiento inequívoco para peticiones explícitas de daily; consultas aisladas de sprint o incidencias conservan sus flujos propios durante el piloto.
   - La skill dedicada referencia las skills fuente y especifica orden, spans por etapa, compactación de resultados, foco de cinco niveles, salida HTML y autorización manual. No vuelve a definir extracción ni clasificación.
   - Mantener el chat de Incidencias como fuente de cierres; no reutilizarlo como autorización de publicación.
-  - Declarar límites de cobertura y clasificación; ante fallo de una fuente crítica, dejar borrador sin publicar.
+  - Declarar límites de cobertura y clasificación; ante fallo de una fuente, publicar solo si el destino se resuelve y el dry-run pasa, e incluir en el mensaje una advertencia visible sobre la cobertura faltante.
 - **Binding constraints**:
   - No crear cron ni autorización persistente desatendida en esta fase.
   - No heredar la autorización recurrente del informe anterior, cuyo destino es otro chat.
