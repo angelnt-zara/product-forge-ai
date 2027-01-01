@@ -245,9 +245,12 @@ El número exacto de productos y el entorno se toman de la evidencia disponible,
 
 ### Foco y presentación
 
-- Si existe al menos una incidencia `Muy grave` o `Grave` —incluidos los casos potencialmente masivos por confirmar—, desarrolla esas incidencias y da solo el recuento por nivel del resto.
-- Si no hay ninguna `Muy grave` ni `Grave`, muestra las incidencias `Importantes`, `Normales` y `Poco prioritarias` en formato compacto, ordenadas por nivel y antigüedad.
-- Conserva por elemento el estado de atención existente como campo distinto de la prioridad. No traduzcas automáticamente la escala de cinco niveles a los cuatro emojis del informe independiente.
+- Para el foco de la daily, son **prioritarias** las incidencias `Muy grave`, `Grave` e `Importante`, incluidos los casos potencialmente masivos por confirmar. Deduplicar antes de contarlas: un hilo y su ITSMECOM son una sola incidencia.
+- Si hay **una o dos** incidencias prioritarias, desarrollar cada una en su propio bullet con el detalle habitual. Si hay **más de dos**, mantener un bullet por incidencia, pero mostrar solo el nivel y la clave/enlace, sin descripción ni asignado; conservar en el nivel cualquier incertidumbre relevante, como «alcance potencialmente masivo (por confirmar)».
+- Las demás incidencias llevan siempre un bullet propio y **no muestran asignado**. Cuando hay prioritarias, dejarlas en segundo plano: usar solo clave/enlace, prioridad y estado de atención, más un resumen operativo de hasta **10 palabras**. Omitir el título largo para que la línea sea compacta.
+- Si no hay ninguna incidencia prioritaria, se permite desarrollar brevemente las de menor prioridad, manteniendo un bullet por incidencia y sin mostrar asignado.
+- En los resúmenes breves, no cuentan la clave/enlace ni las etiquetas de prioridad/atención. La frase debe decir primero qué falta o cuál es el siguiente paso; si no se conoce, indicar el punto actual. Mantener cualquier advertencia de incertidumbre dentro del límite de 10 palabras.
+- Conserva el estado de atención como campo distinto de la prioridad. No traduzcas automáticamente la escala de cinco niveles a los cuatro emojis del informe independiente.
 
 Casos frontera para validar la aplicación:
 
